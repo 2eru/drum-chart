@@ -92,8 +92,19 @@
     <label class="lbl">박자 <select id="ts" class="btn"><option>2/4</option><option>3/4</option><option>4/4</option><option>6/8</option><option>12/8</option></select></label>
     <label class="lbl">분할 <select id="alld" class="btn"></select></label>
   </div>
+  <div class="recb" aria-label="실시간 입력">
+    <div class="bar">
+      <button id="rec" class="btn recbtn" aria-pressed="false">● 녹음</button>
+      <label class="lbl">길이 <select id="rbars" class="btn"><option>1</option><option selected>2</option><option>4</option><option>8</option></select> 마디</label>
+      <label class="lbl">지연 보정 <input id="rlat" class="btn num" type="number" inputmode="numeric" value="0" step="5" min="-200" max="300" aria-label="지연 보정(ms)"> ms</label>
+      <label class="lbl"><input id="rsnd" type="checkbox" checked> 타격음</label>
+      <button id="rundo" class="btn" disabled>이번 바퀴 취소</button>
+    </div>
+    <p id="rstat" class="rstat" aria-live="polite"></p>
+    <div class="keys"><span><kbd>Space</kbd>킥</span><span><kbd>V</kbd>하이햇 페달</span><span><kbd>F</kbd>스네어</span><span><kbd>J</kbd>하이햇</span><span><kbd>K</kbd>오픈 하이햇</span><span><kbd>U</kbd>크래시</span><span><kbd>I</kbd>라이드</span><span><kbd>E</kbd>하이탐</span><span><kbd>R</kbd>미드탐</span><span><kbd>T</kbd>플로어탐</span><span><kbd>Shift</kbd>+ 악센트</span><span><kbd>Esc</kbd>녹음 끝</span></div>
+  </div>
   <div class="gw scroll"><div id="lock" class="lock" hidden><span>이 마디는 <b>%·슬래시 표시</b>라서 격자가 잠겨 있어요. 재생할 땐 앞에 노트로 적은 마디를 그대로 연주해요.</span><button id="unlock" class="btn">노트로 되돌리기</button></div><div id="grid"></div></div>
-  <p class="hint">마디 메모 칸에서 섹션 이름(박스), 손글씨 메모, 셈여림·헤어핀, D.S./Coda 같은 진행 기호를 넣을 수 있고 재생도 진행 기호를 따라가요. 박마다 위쪽 칸에서 분할(8분·16분·셋잇단·6연음·32분)을 따로 고를 수 있어요. 세기와 장식음을 고른 뒤 칸을 누르면 찍히고, 같은 칸을 다시 누르면 지워져요. 장식음은 손으로 치는 악기에만 붙어요. 컴퓨터에선 Space 재생, ←/→ 마디 이동, Ctrl+Z 되돌리기, T 탭 템포, 영상은 J/K/L, [ ] 로 A·B 지정.</p>
+  <p class="hint">마디 메모 칸에서 섹션 이름(박스), 손글씨 메모, 셈여림·헤어핀, D.S./Coda 같은 진행 기호를 넣을 수 있고 재생도 진행 기호를 따라가요. 박마다 위쪽 칸에서 분할(8분·16분·셋잇단·6연음·32분)을 따로 고를 수 있어요. 세기와 장식음을 고른 뒤 칸을 누르면 찍히고, 같은 칸을 다시 누르면 지워져요. 장식음은 손으로 치는 악기에만 붙어요. 컴퓨터에선 Space 재생, ←/→ 마디 이동, Ctrl+Z 되돌리기, T 탭 템포, 영상은 J/K/L, [ ] 로 A·B 지정. 녹음 중에는 키가 악기로 바뀌어요.</p>
 </section>
 
 <div class="foot">

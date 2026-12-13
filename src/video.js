@@ -3,7 +3,7 @@
 import { $, toast } from './dom.js';
 
 const V = { kind: null, yt: null, el: null };
-let vdrag = false, ytApi = null;
+let vdrag = false, ytApi = null, keysOn = true, sample = { pt: 0, vt: 0 }, wrapCb = null;
 const ab = { a: null, b: null, on: false };
 
 const vp = {
@@ -124,7 +124,13 @@ export function initVideo(key) {
   V.el = $('#vf');
   setInterval(() => { if (V.kind && !$('#vid').hidden) vui(); }, 250);
   // A-B 반복: B를 지나면 A로
-  setInterval(() => { if (ab.on && V.kind && ab.a != null && ab.b != null && vp.t() >= ab.b) vp.seek(ab.a); }, 40);
+  setInterval(() => {
+    if (!V.kind) return;
+    const vt = vp.t();
+    if (vt < sample.vt - 0.3 && wrapCb) wrapCb();          // 뒤로 점프(반복·되감기) → 바퀴 끝
+    if (vt !== sample.vt) sample = { pt: performance.now(), vt };
+    if (ab.on && ab.a != null && ab.b != null && vt >= ab.b) vp.seek(ab.a);
+  }, 16);
 
   $('#vform').addEventListener('submit', e => { e.preventDefault(); const u = $('#vurl').value; if (u.trim()) openYT(u, key); });
   $('#vfile').addEventListener('change', e => {
@@ -168,7 +174,7 @@ export function initVideo(key) {
   hro.observe(hdr);
   // PC: J/K/L (유튜브와 같은 키), A·B 지정은 [ ]
   document.addEventListener('keydown', e => {
-    if (!V.kind || e.ctrlKey || e.metaKey || e.target.closest('input,textarea,select')) return;
+    if (!keysOn || !V.kind || e.ctrlKey || e.metaKey || e.target.closest('input,textarea,select')) return;
     const k = e.key.toLowerCase();
     if (k === 'j') vp.seek(vp.t() - 10);
     else if (k === 'l') vp.seek(vp.t() + 10);
@@ -181,3 +187,22 @@ export function initVideo(key) {
   });
   vui();
 }
+
+/**
+ * 녹음용 영상 시계. 유튜브 getCurrentTime은 띄엄띄엄 갱신돼서, 마지막으로 바뀐 순간부터 흐른 시간을 더해 보정함.
+ * 영상 초 단위라서 0.5×로 느리게 틀어도 박 계산은 원래 템포 기준 그대로 맞음.
+ */
+export const videoClock = {
+  ready: () => !!V.kind,
+  playing: () => vp.on(),
+  a: () => ab.a,
+  looping: () => ab.on && ab.a != null && ab.b != null,
+  time() {
+    if (!V.kind) return null;
+    if (V.kind === 'file' || !vp.on()) return vp.t();
+    const r = V.yt.getPlaybackRate?.() || 1;
+    return sample.vt + ((performance.now() - sample.pt) / 1000) * r;
+  },
+  onWrap(cb) { wrapCb = cb; },
+  keys(on) { keysOn = on; },
+};

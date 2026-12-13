@@ -7,6 +7,7 @@ import { createPlayer } from './audio.js';
 import { loadLib, readSong, writeSong, setCurrent, removeSong, sorted, allSongs } from './store.js';
 import { savePng, saveFile, safeName } from './export.js';
 import { initVideo } from './video.js';
+import { initRecorder } from './recorder.js';
 import { $, $$, esc, toast } from './dom.js';
 
 /* ---------- 상태 ---------- */
@@ -324,6 +325,10 @@ document.addEventListener('keydown', e => {
 
 /* ---------- 시작 ---------- */
 initVideo('drumscore-v1-yt');
+initRecorder({
+  song: () => S, sel: () => sel, player, snap, undo, refresh,
+  show: mi => { sel = mi; refresh(); },
+});
 let lastW = 0;
 const ro = new ResizeObserver(() => { const w = $('#score').clientWidth; if (w !== lastW) { lastW = w; draw(); } });
 ro.observe($('#score'));

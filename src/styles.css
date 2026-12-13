@@ -147,3 +147,17 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .ctl .chip{flex:none;width:auto;height:30px;border:0;border-radius:999px;background:var(--acc);color:#fff;padding:0 10px;font:700 12px Archivo,sans-serif;margin-left:2px}
 .ctl .chip[hidden]{display:none}
 #vs{background:var(--ab,none);border-radius:4px}
+
+/* 실시간 입력 (PC 키보드) */
+.recb{background:var(--pan);border-radius:14px;padding:10px 14px 12px;margin-bottom:10px}
+.recb .bar{margin-bottom:4px}
+.recbtn{font-weight:700}
+.recbtn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;animation:recp 1s ease-in-out infinite alternate}
+@keyframes recp{to{opacity:.6}}
+.num{width:84px}
+.lbl input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.rstat{margin:2px 0 8px;font-size:14px;min-height:1.4em}
+.keys{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mut)}
+.keys kbd{display:inline-block;min-width:24px;padding:1px 6px;margin-right:4px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--bg);color:var(--ink);font:600 12px Archivo,sans-serif;text-align:center}
+body.recording .gw{box-shadow:inset 0 0 0 2px var(--acc)}
+@media (hover:none) and (pointer:coarse){.recb{display:none}}

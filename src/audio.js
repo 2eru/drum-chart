@@ -100,5 +100,7 @@ export function createPlayer(h) {
   function preview(id, v) {
     try { init(); ac.resume(); hit(id, v, ac.currentTime + 0.08, 0.12); } catch (e) { /* 소리 없는 환경 */ }
   }
-  return { play, stop, preview, toggle: () => (playing ? stop() : play()), get playing() { return playing; } };
+  /** 녹음용: 오디오 시계와 메트로놈 소리 */
+  function clock() { init(); ac.resume(); return ac; }
+  return { play, stop, preview, clock, click: (t, down) => { init(); click(t, down); }, toggle: () => (playing ? stop() : play()), get playing() { return playing; } };
 }
