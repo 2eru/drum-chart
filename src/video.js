@@ -174,7 +174,7 @@ export function initVideo(key) {
   hro.observe(hdr);
   // PC: J/K/L (유튜브와 같은 키), A·B 지정은 [ ]
   document.addEventListener('keydown', e => {
-    if (!keysOn || !V.kind || e.ctrlKey || e.metaKey || e.target.closest('input,textarea,select')) return;
+    if (!keysOn || !V.kind || e.ctrlKey || e.metaKey || e.target.closest('input:not([type=checkbox]),textarea,select')) return;
     const k = e.key.toLowerCase();
     if (k === 'j') vp.seek(vp.t() - 10);
     else if (k === 'l') vp.seek(vp.t() + 10);
@@ -203,6 +203,8 @@ export const videoClock = {
     const r = V.yt.getPlaybackRate?.() || 1;
     return sample.vt + ((performance.now() - sample.pt) / 1000) * r;
   },
+  rate: () => (V.kind === 'yt' ? V.yt.getPlaybackRate?.() || 1 : V.el.playbackRate || 1),
+  setA(t) { ab.a = Math.max(0, t); if (ab.b != null && ab.b <= ab.a) { ab.b = null; ab.on = false; } abui(); },
   onWrap(cb) { wrapCb = cb; },
   keys(on) { keysOn = on; },
 };

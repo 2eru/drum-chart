@@ -47,3 +47,24 @@ export function place(song, beat, p, id, v) {
   if (song.m[beat.m].mode) song.m[beat.m].mode = ''; // %·슬래시 마디에 치면 노트 마디로
   return n[id][p];
 }
+
+/**
+ * 탭 싱크: 1박부터 4분음표(복합박자는 점4분)로 두드린 시각들 → 박 길이 T와 1박 시각 a.
+ * 한 번 찍는 것보다 여러 번의 평균(최소제곱 직선)이라 손 오차가 줄어듦. 중간에 한 박 빼먹어도 번호를 맞춰 줌.
+ * 반환: { T 초, a 1박 시각, bpm, err 흔들림(초, RMS) } 또는 null
+ */
+export function fitBeats(ts) {
+  if (ts.length < 4) return null;
+  const gaps = [];
+  for (let i = 1; i < ts.length; i++) gaps.push(ts[i] - ts[i - 1]);
+  const T0 = [...gaps].sort((x, y) => x - y)[Math.floor(gaps.length / 2)]; // 중앙값: 튀는 값에 강함
+  if (!(T0 > 0.15 && T0 < 2.5)) return null;
+  const idx = ts.map(t => Math.round((t - ts[0]) / T0));
+  const n = ts.length, mi = idx.reduce((s, x) => s + x, 0) / n, mt = ts.reduce((s, x) => s + x, 0) / n;
+  let sxy = 0, sxx = 0;
+  for (let i = 0; i < n; i++) { sxy += (idx[i] - mi) * (ts[i] - mt); sxx += (idx[i] - mi) ** 2; }
+  if (!sxx) return null;
+  const T = sxy / sxx, a = mt - T * mi;
+  const err = Math.sqrt(ts.reduce((s, t, i) => s + (t - (a + T * idx[i])) ** 2, 0) / n);
+  return { T, a, bpm: 60 / T, err };
+}

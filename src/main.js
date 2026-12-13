@@ -44,8 +44,14 @@ function draw() {
   if (cur) mark(cur);
 }
 
-function mark(c) {
+/** 재생·녹음 위치 표시. "재생 따라가기"가 켜져 있으면(녹음은 항상) 격자와 선택 마디가 진행 마디를 따라감 */
+function mark(c, force) {
   cur = c;
+  if ((force || $('#follow').checked) && c.m !== sel && S.m[c.m]) {
+    sel = c.m;
+    draw(); grid(); tabs(); ui(); reveal();
+    return; // 위에서 다시 그리며 mark(cur)가 불림
+  }
   const ph = $('#ph'), g = geo[c.m];
   if (ph && g && g.beats[c.b]) {
     const bb = g.beats[c.b], w = bb.w / (c.d || bb.d);
@@ -118,12 +124,26 @@ function ui() {
   $('#tsl').textContent = `${S.ts} · ${S.m.length}마디`;
 }
 
-function refresh() { sel = Math.max(0, Math.min(sel, S.m.length - 1)); draw(); grid(); tabs(); ui(); save(); }
+/** PC 도크 화면에서 선택 마디가 악보 영역 밖이면 보이게 스크롤 (폰 화면은 페이지가 튀지 않게 건드리지 않음) */
+let revealed = 0; // 처음 열 땐 제목부터 보이게
+function reveal() {
+  const sh = $('.sheet');
+  if (getComputedStyle(sh).overflowY !== 'auto') return;
+  const r = $('#score .selr');
+  if (r) r.scrollIntoView({ block: 'nearest' });
+  revealed = sel;
+}
+
+function refresh() {
+  sel = Math.max(0, Math.min(sel, S.m.length - 1));
+  draw(); grid(); tabs(); ui(); save();
+  if (revealed !== sel) reveal();
+}
 
 /* ---------- 재생·템포 ---------- */
 $('#play').addEventListener('click', player.toggle);
 $('#fab').addEventListener('click', player.toggle);
-const setBpm = v => { S.bpm = Math.min(240, Math.max(30, Math.round(v) || S.bpm)); ui(); save(); };
+const setBpm = v => { S.bpm = Math.min(240, Math.max(30, Math.round(v * 10) / 10 || S.bpm)); ui(); save(); };
 $('#bm').addEventListener('click', () => setBpm(S.bpm - 2));
 $('#bp').addEventListener('click', () => setBpm(S.bpm + 2));
 $('#bpm').addEventListener('change', e => setBpm(+e.target.value));
@@ -314,7 +334,7 @@ $('#nw').addEventListener('click', () => $('#lnew').click());
 /* ---------- 키보드 (PC) ---------- */
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { $('#dlg').hidden = true; libClose(); }
-  if (e.target.closest('input,textarea,select') || !$('#dlg').hidden || !$('#lib').hidden) return;
+  if (e.target.closest('input:not([type=checkbox]),textarea,select') || !$('#dlg').hidden || !$('#lib').hidden) return;
   if (e.code === 'Space') { e.preventDefault(); player.toggle(); }
   else if (e.key === 'ArrowRight') { sel = Math.min(S.m.length - 1, sel + 1); refresh(); }
   else if (e.key === 'ArrowLeft') { sel = Math.max(0, sel - 1); refresh(); }
@@ -326,9 +346,19 @@ document.addEventListener('keydown', e => {
 /* ---------- 시작 ---------- */
 initVideo('drumscore-v1-yt');
 initRecorder({
-  song: () => S, sel: () => sel, player, snap, undo, refresh,
+  song: () => S, sel: () => sel, player, snap, undo, refresh, setBpm,
   show: mi => { sel = mi; refresh(); },
+  mark: c => mark(c, true), unmark,
 });
+
+/* ---------- 도크 탭: 노트 / 메모·기호 / 녹음 ---------- */
+function panel(name) {
+  $$('.dtabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.p === name));
+  $$('.pn').forEach(p => { p.hidden = p.dataset.p !== name; });
+  try { localStorage.setItem('drumchart-panel', name); } catch (e) { /* 저장 불가 */ }
+}
+$('.dtabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) panel(b.dataset.p); });
+try { const p = localStorage.getItem('drumchart-panel'); if (p) panel(p); } catch (e) { /* 기본 */ }
 let lastW = 0;
 const ro = new ResizeObserver(() => { const w = $('#score').clientWidth; if (w !== lastW) { lastW = w; draw(); } });
 ro.observe($('#score'));

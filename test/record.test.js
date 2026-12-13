@@ -50,3 +50,30 @@ test('합치기: 빈 칸엔 넣고, 있으면 악센트로만 올림', () => {
   place(s, bt, 2, 'hh', 1); place(s, bt, 2, 'ho', 1);
   assert.equal(s.m[0].b[0].n.hh[2], 0);
 });
+
+import { fitBeats } from '../src/record.js';
+
+test('탭 싱크: 정확한 탭', () => {
+  const r = fitBeats([10, 10.5, 11, 11.5, 12]);
+  assert.ok(Math.abs(r.bpm - 120) < 1e-9);
+  assert.ok(Math.abs(r.a - 10) < 1e-9);
+});
+
+test('탭 싱크: 손 흔들림은 평균으로 줄어듦', () => {
+  const jit = [0.012, -0.015, 0.008, -0.01, 0.014, -0.006, 0.011, -0.013];
+  const r = fitBeats(jit.map((j, i) => 3 + i * 0.5 + j));
+  assert.ok(Math.abs(r.bpm - 120) < 1);
+  assert.ok(Math.abs(r.a - 3) < 0.012);        // 첫 탭 오차(12ms)보다 작거나 같음
+  assert.ok(r.err < 0.02);
+});
+
+test('탭 싱크: 한 박 빼먹어도 맞음', () => {
+  const r = fitBeats([0, 0.5, 1.5, 2, 2.5, 3]); // 1.0 빠짐
+  assert.ok(Math.abs(r.bpm - 120) < 1e-9);
+  assert.ok(Math.abs(r.a) < 1e-9);
+});
+
+test('탭 싱크: 너무 적거나 이상하면 null', () => {
+  assert.equal(fitBeats([0, 0.5, 1]), null);
+  assert.equal(fitBeats([0, 5, 10, 15]), null);
+});

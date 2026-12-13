@@ -133,7 +133,7 @@ export function fix(o) {
       })])) };
     }),
   }));
-  const out = { v: 2, title: str(o.title, 60), bpm: Math.min(240, Math.max(30, Math.round(+o.bpm) || 96)), ts: o.ts,
+  const out = { v: 2, title: str(o.title, 60), bpm: Math.min(240, Math.max(30, Math.round(+o.bpm * 10) / 10 || 96)), ts: o.ts,
     loop: o.loop !== false, metro: !!o.metro, range: o.range === 'sel' ? 'sel' : 'all',
     feel: str(o.feel, 40), artist: str(o.artist, 60), memo: str(o.memo, 1000), m };
   if (id) out.id = id;

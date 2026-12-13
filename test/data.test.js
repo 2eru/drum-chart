@@ -47,3 +47,7 @@ test('박자 바꾸기 4/4 → 3/4 는 넷째 박 노트를 셈', () => {
   assert.equal(r.lost, 1);
   assert.equal(s.m[0].b.length, 3);
 });
+
+test('BPM은 소수 첫째 자리까지 (탭 싱크용)', () => {
+  assert.equal(fix({ ...newSong(), bpm: 121.34 }).bpm, 121.3);
+});
