@@ -88,7 +88,7 @@ function grid() {
 }
 
 function tabs() {
-  $('#tabs').innerHTML = S.m.map((m, i) => `<button class="tab${i === sel ? ' on' : ''}" data-m="${i}" aria-label="${i + 1}마디">${m.rs ? '|:' : ''}${i + 1}${m.mode === 'sim' ? ' %' : m.mode === 'sl' ? ' /' : ''}${m.re ? ':|' : ''}</button>`).join('');
+  $('#tabs').innerHTML = S.m.map((m, i) => `<button class="tab${i === sel ? ' on' : ''}" data-m="${i}" aria-label="${i + 1}마디">${m.br ? '↵' : ''}${m.rs ? '|:' : ''}${i + 1}${m.mode === 'sim' ? ' %' : m.mode === 'sl' ? ' /' : ''}${m.re ? ':|' : ''}</button>`).join('');
   const on = $('#tabs .on'), tb = $('#tabs');
   if (on) { const l = on.offsetLeft - tb.offsetLeft; if (l < tb.scrollLeft || l + on.offsetWidth > tb.scrollLeft + tb.clientWidth) tb.scrollLeft = l - 8; }
 }
@@ -109,7 +109,8 @@ function ui() {
   $$('#tools button').forEach(b => b.classList.toggle('on', +b.dataset.t === dyn));
   $$('#orns button').forEach(b => b.classList.toggle('on', +b.dataset.o === orn));
   const m = S.m[sel];
-  $('#rs').setAttribute('aria-pressed', !!m.rs); $('#re').setAttribute('aria-pressed', !!m.re);
+  $('#rs').setAttribute('aria-pressed', !!m.rs); $('#re').setAttribute('aria-pressed', !!m.re); $('#br').setAttribute('aria-pressed', !!m.br);
+  $('#mpl').value = String(S.mpl);
   $('#rc').value = m.rc; $('#rcl').hidden = !m.re;
   $('#alld').innerHTML = '<option value="">마디 전체…</option>' + DIVS[tsi().c].map(o => `<option value="${o.d}">${o.l}</option>`).join('');
   $('#pre').innerHTML = '<option value="">넣기…</option>' + PRE.filter(p => p.c === tsi().c).map(p => `<option>${p.k}</option>`).join('');
@@ -230,6 +231,11 @@ $('#del').addEventListener('click', () => {
   refresh(); toast('삭제했어요 — 되돌리기로 복구할 수 있어요');
 });
 $('#rs').addEventListener('click', () => { snap(); S.m[sel].rs = S.m[sel].rs ? 0 : 1; refresh(); });
+$('#br').addEventListener('click', () => {
+  if (!sel) { toast('첫 마디는 원래 줄 처음이에요'); return; }
+  snap(); S.m[sel].br = S.m[sel].br ? 0 : 1; refresh();
+});
+$('#mpl').addEventListener('change', e => { snap(); S.mpl = e.target.value === 'auto' ? 'auto' : +e.target.value; refresh(); });
 $('#re').addEventListener('click', () => { snap(); S.m[sel].re = S.m[sel].re ? 0 : 1; refresh(); });
 $('#rc').addEventListener('change', e => { snap(); S.m[sel].rc = +e.target.value; refresh(); });
 $('#pre').addEventListener('change', e => {

@@ -38,7 +38,9 @@ export const NAV = [['', '없음'], ['segno', '𝄋 Segno'], ['coda', '⊕ Coda'
 export const NAVT = { tocoda: 'To Coda', dsc: 'D.S. al Coda', dsf: 'D.S. al Fine', dcc: 'D.C. al Coda', dcf: 'D.C. al Fine', fine: 'Fine' };
 
 // 마디에 붙는 표기(반복, 섹션, 메모, 셈여림, 진행 기호, %·슬래시)
-export const META = { rs: 0, re: 0, rc: 2, sec: '', cue: '', cb: 0, dyn: '', hp: '', nav: '', mode: '' };
+export const META = { rs: 0, re: 0, rc: 2, sec: '', cue: '', cb: 0, dyn: '', hp: '', nav: '', mode: '', br: 0 };
+// 한 줄 마디 수 (악보 줄 나누기). 'auto'는 화면 폭에 맞춤
+export const MPL = [2, 4, 8, 'auto'];
 
 export const PRE = [
   { k: '8비트', c: 0, d: 4, p: { hh: 'x.x.x.x.x.x.x.x.', sn: '....x.......x...', bd: 'x.......x.x.....' } },
@@ -81,7 +83,7 @@ export function fromPre(P, ts, keep) {
 }
 
 export function newSong(bpm = 100) {
-  return { v: 2, title: '', feel: '', artist: '', memo: '', bpm, ts: '4/4', loop: true, metro: false, range: 'all',
+  return { v: 2, title: '', feel: '', artist: '', memo: '', bpm, ts: '4/4', loop: true, metro: false, range: 'all', mpl: 4,
     m: [0, 1, 2, 3].map(() => blankMeasure('4/4')) };
 }
 
@@ -96,7 +98,7 @@ export function sample() {
   Object.assign(e, { sec: 'Chorus', cue: 'Shuffle feel', dyn: 'f', nav: 'segno' });
   Object.assign(f, { cue: 'Build', nav: 'fine' });
   return { v: 2, title: '샘플 그루브', feel: 'Medium Rock', artist: '', memo: '2절 끝나고 4마디 브레이크 → 코러스는 셔플 필로 전환',
-    bpm: 96, ts, loop: true, metro: false, range: 'all', m: [a, b, c, d, e, f] };
+    bpm: 96, ts, loop: true, metro: false, range: 'all', mpl: 4, m: [a, b, c, d, e, f] };
 }
 
 /** 첫 버전(16칸 고정) 저장 형식 → v2 */
@@ -121,7 +123,7 @@ export function fix(o) {
   if (!o || !TS[o.ts] || !Array.isArray(o.m) || !o.m.length) throw new Error('bad score');
   const t = TS[o.ts], ok = DIVS[t.c].map(x => x.d);
   const m = o.m.slice(0, 999).map(x => ({
-    rs: x && x.rs ? 1 : 0, re: x && x.re ? 1 : 0, rc: Math.min(8, Math.max(2, +(x && x.rc) || 2)),
+    rs: x && x.rs ? 1 : 0, re: x && x.re ? 1 : 0, br: x && x.br ? 1 : 0, rc: Math.min(8, Math.max(2, +(x && x.rc) || 2)),
     sec: str(x && x.sec, 24), cue: str(x && x.cue, 40), cb: Math.min(t.n - 1, Math.max(0, Math.floor(+(x && x.cb)) || 0)),
     dyn: x && DYN.includes(x.dyn) ? x.dyn : '', hp: x && (x.hp === '<' || x.hp === '>') ? x.hp : '',
     nav: x && NAV.some(z => z[0] === x.nav) ? x.nav : '', mode: x && (x.mode === 'sim' || x.mode === 'sl') ? x.mode : '',
@@ -135,7 +137,7 @@ export function fix(o) {
   }));
   const out = { v: 2, title: str(o.title, 60), bpm: Math.min(240, Math.max(30, Math.round(+o.bpm * 10) / 10 || 96)), ts: o.ts,
     loop: o.loop !== false, metro: !!o.metro, range: o.range === 'sel' ? 'sel' : 'all',
-    feel: str(o.feel, 40), artist: str(o.artist, 60), memo: str(o.memo, 1000), m };
+    feel: str(o.feel, 40), artist: str(o.artist, 60), memo: str(o.memo, 1000), mpl: MPL.includes(o.mpl) ? o.mpl : 4, m };
   if (id) out.id = id;
   return out;
 }

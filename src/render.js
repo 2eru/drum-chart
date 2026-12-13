@@ -154,11 +154,22 @@ export function score(song, W, opt = {}) {
     return `<text x="${x}" y="${y}" text-anchor="${an || 'start'}" style="font:${font.replace(/"/g, "'")}">${esc(t)}</text>`;
   };
   let i = 0;
+  // 줄 나누기: 한 줄 마디 수(mpl), 마디의 "여기서 줄바꿈"(br), 화면이 좁으면 자동으로 일찍 넘김
+  const mpl = song.mpl === 'auto' ? 0 : song.mpl || 4, MINU = W < 560 ? 60 : 28; // MINU: 박 하나에 필요한 최소 폭(px), 폰은 넉넉히
   while (i < n) {
     const lead = rows.length ? 30 : 58, av = W - lead - 4, ms = [];
-    let sum = 0;
-    while (i < n) { const w = mW(song.m[i], c); if (ms.length && (sum + w) * Uw > av) break; ms.push({ mi: i, w }); sum += w; i++; }
-    const sc = i >= n && sum * Uw < av * 0.6 ? Uw * 1.2 : av / sum;
+    let sum = 0, tight = false;
+    while (i < n) {
+      const m = song.m[i], w = mW(m, c);
+      if (ms.length && m.br) break;
+      if (ms.length && mpl && ms.length >= mpl) break;
+      if (ms.length && (sum + w) * (mpl ? MINU : Uw) > av) { tight = true; break; }
+      ms.push({ mi: i, w }); sum += w; i++;
+    }
+    // 폭: 꽉 찬 줄·좁아서 넘긴 줄은 화면 폭에 맞춤. 마디가 모자란 줄(마지막·줄바꿈)은 꽉 찬 줄과 같은 마디 폭으로(오른쪽이 비게)
+    const sc = mpl
+      ? (tight ? av / sum : Math.min(av / sum, (av * ms.length) / (sum * mpl)))
+      : (i >= n && sum * Uw < av * 0.6 ? Uw * 1.2 : av / sum);
     let x = lead;
     ms.forEach(q => { q.x = x; q.w *= sc; x += q.w; });
     rows.push({ lead, ms, end: x });
