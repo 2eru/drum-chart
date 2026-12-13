@@ -84,8 +84,31 @@ function grid() {
   $('#grid').innerHTML = h;
   $('#lock').hidden = !m.mode;
   $('#grid').classList.toggle('lk', !!m.mode);
+  fitGrid();
   if (cur) mark(cur);
 }
+
+/**
+ * PC 도크에서 격자 칸 크기 정하기: 도크 공간 안에 다 들어가되(스크롤 없음)
+ * 칸이 너무 납작하거나 넓적해지지 않게 가로:세로 비율과 최대 크기를 제한.
+ */
+const PC = window.matchMedia('(min-width:1000px) and (min-height:600px)');
+function fitGrid() {
+  const g = $('#grid'), gw = $('.ed>.gw');
+  if (!PC.matches) { g.style.removeProperty('--gcw'); g.style.removeProperty('--gch'); return; }
+  const m = S.m[sel], cols = m.b.reduce((a, b) => a + b.d, 0), nb = m.b.length, rows = INST.length;
+  const lock = $('#lock').hidden ? 0 : $('#lock').offsetHeight;
+  const W = gw.clientWidth - 16, H = gw.clientHeight - 12 - lock;
+  const cwMax = (W - 84 - nb * 8 - (cols - nb) * 2) / cols;   // 폭이 허락하는 칸 너비
+  const chMax = (H - 46 - 4 - (rows - 1) * 2) / rows;          // 높이가 허락하는 칸 높이 (위 분할·박 표시 줄 제외)
+  let ch = Math.min(chMax, 36);
+  const cw = Math.max(14, Math.min(cwMax, ch * 1.5, 56));      // 너비는 높이의 1.5배까지만
+  ch = Math.max(8, Math.min(ch, cw * 1.1));                    // 높이도 너비보다 너무 크지 않게
+  g.style.setProperty('--gcw', cw.toFixed(1) + 'px');
+  g.style.setProperty('--gch', ch.toFixed(1) + 'px');
+}
+const gro = new ResizeObserver(() => fitGrid());
+gro.observe($('.ed>.gw'));
 
 function tabs() {
   $('#tabs').innerHTML = S.m.map((m, i) => `<button class="tab${i === sel ? ' on' : ''}" data-m="${i}" aria-label="${i + 1}마디">${m.br ? '↵' : ''}${m.rs ? '|:' : ''}${i + 1}${m.mode === 'sim' ? ' %' : m.mode === 'sl' ? ' /' : ''}${m.re ? ':|' : ''}</button>`).join('');
