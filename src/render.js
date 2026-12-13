@@ -140,7 +140,25 @@ function beat(m, bi, v, g, st, c, v1has) {
 }
 
 const bW = (d, c) => { const w = d <= 4 ? 1 : Math.pow(d / 4, 0.8); return c ? Math.max(1.25, w) : w; };
-const mW = (m, c) => m.b.reduce((a, b) => a + bW(b.d, c), 0) + 0.4 + (m.rs ? 0.25 : 0) + (m.re ? 0.25 : 0);
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+/**
+ * 박의 폭 가중치: 칸 수가 아니라 실제로 쓴 가장 잘게 나뉜 단위 기준.
+ * 예) 16분으로 나눠도 8분 자리만 썼으면 8분 폭, 빈 박은 좁게 → 차트처럼 단순한 마디는 좁아져서 한 줄에 많이 들어감
+ */
+export function beatWeight(bt, c) {
+  let g = 0;
+  for (const id in bt.n) bt.n[id].forEach((v, p) => { if (v) g = gcd(p, g || bt.d); });
+  if (!g) return c ? 0.75 : 0.6;                 // 빈 박
+  return Math.max(c ? 1 : 0.75, bW(bt.d / g, c)); // 실제 쓰인 분할
+}
+/** 마디 폭 가중치. % 마디와 슬래시 마디는 내용이 단순해서 좁게 */
+export function measureWeight(m, c) {
+  const extra = 0.4 + (m.rs ? 0.25 : 0) + (m.re ? 0.25 : 0);
+  if (m.mode === 'sim') return 1.6 + extra;
+  if (m.mode === 'sl') return m.b.length * 0.6 + extra;
+  return m.b.reduce((a, b) => a + beatWeight(b, c), 0) + extra;
+}
+const mW = measureWeight;
 
 /**
  * 곡 전체를 줄 단위로 배치해 그림.
@@ -161,7 +179,10 @@ export function score(song, W, opt = {}) {
   } else for (let k = 0; k < n; k++) L.push({ mi: k });
   let i = 0;
   // 줄 나누기: 한 줄 마디 수(mpl), 마디의 "여기서 줄바꿈"(br), 화면이 좁으면 자동으로 일찍 넘김
-  const mpl = song.mpl === 'auto' ? 0 : song.mpl || 4, MINU = W < 560 ? 60 : 28; // MINU: 박 하나에 필요한 최소 폭(px), 폰은 넉넉히
+  const phone = W < 560, set = song.mpl === 'auto' ? 0 : song.mpl || 8;
+  // 폰은 한 줄 최대 4마디(그 이상은 읽을 수 없음), 나머지는 폭에 맞춰 자동으로 넘김. MINU: 가중치 1(=박 하나)에 필요한 최소 폭(px)
+  const mpl = phone ? Math.min(set || 4, 4) : set, MINU = phone ? 46 : 30, COMFY = 64; // COMFY: 모자란 줄이라도 이 정도 폭은 줌
+  let lastSc = null;
   while (i < L.length) {
     const lead = rows.length ? 30 : 58, av = W - lead - 4, ms = [];
     let sum = 0, tight = false;
@@ -173,9 +194,11 @@ export function score(song, W, opt = {}) {
       ms.push({ mi: L[i].mi, ghost: L[i].ghost, w }); sum += w; i++;
     }
     // 폭: 꽉 찬 줄·좁아서 넘긴 줄은 화면 폭에 맞춤. 마디가 모자란 줄(마지막·줄바꿈)은 꽉 찬 줄과 같은 마디 폭으로(오른쪽이 비게)
+    // 모자란 줄은 앞 줄과 같은 비율(앞 줄이 없으면 꽉 찬 줄을 가정한 비율)로 — 마디 폭이 줄마다 들쭉날쭉하지 않게
     const sc = mpl
-      ? (tight ? av / sum : Math.min(av / sum, (av * ms.length) / (sum * mpl)))
+      ? (tight || ms.length >= mpl ? av / sum : Math.min(av / sum, lastSc ?? Math.max(COMFY, (av * ms.length) / (sum * mpl))))
       : (i >= L.length && sum * Uw < av * 0.6 ? Uw * 1.2 : av / sum);
+    if (tight || ms.length >= mpl) lastSc = sc;
     let x = lead;
     ms.forEach(q => { q.x = x; q.w *= sc; x += q.w; });
     rows.push({ lead, ms, end: x });
@@ -197,9 +220,9 @@ export function score(song, W, opt = {}) {
     if (!ri) fg += `<text x="42" y="${st + 19}" class="ts">${tn}</text><text x="42" y="${st + 39}" class="ts">${td}</text>`;
     r.ms.forEach(q => {
       const f0 = fg.length;
-      const m = song.m[q.mi], mx = q.x, mw = q.w, L = mx + 9 + (m.rs ? 14 : 0), Rr = mx + mw - 6 - (m.re ? 14 : 0), tot = m.b.reduce((a, b) => a + bW(b.d, c), 0);
+      const m = song.m[q.mi], mx = q.x, mw = q.w, L = mx + 9 + (m.rs ? 14 : 0), Rr = mx + mw - 6 - (m.re ? 14 : 0), bwOf = b => (m.mode ? 1 : beatWeight(b, c)), tot = m.b.reduce((a, b) => a + bwOf(b), 0);
       let bx = L;
-      const beats = m.b.map(b => { const w = (Rr - L) * bW(b.d, c) / tot, o = { x: bx, w, d: b.d }; bx += w; return o; });
+      const beats = m.b.map(b => { const w = (Rr - L) * bwOf(b) / tot, o = { x: bx, w, d: b.d }; bx += w; return o; });
       const g = { top, st, rh, mx, mw, beats, xOf: (b, p) => beats[b].x + (p + 0.5) * beats[b].w / beats[b].d };
       G[q.mi] = g;
       const inR = opt.range && q.mi >= opt.range[0] && q.mi <= opt.range[1];
@@ -218,7 +241,12 @@ export function score(song, W, opt = {}) {
       if (m.nav === 'segno') { fg += `<text x="${ax + 8}" y="${ay + 2}" text-anchor="middle" style="font:italic 700 24px Georgia,serif">S</text><line x1="${ax + 1}" y1="${ay - 1}" x2="${ax + 15}" y2="${ay - 17}" class="ln" stroke-width="1.6"/><circle cx="${ax + 2}" cy="${ay - 10}" r="1.8"/><circle cx="${ax + 14}" cy="${ay - 6}" r="1.8"/>`; ax += 24; }
       if (m.nav === 'coda') { fg += coda(ax + 9, ay - 7); ax += 24; }
       if (m.sec) { const w = tw(m.sec, SECF) + 14; fg += `<rect x="${ax}" y="${ay - 17}" width="${w}" height="23" rx="2" class="ln" stroke-width="1.6"/>` + tx(ax + 7, ay, m.sec, SECF); ax += w + 8; }
-      if (m.cue) { const x2 = m.cb && beats[m.cb] ? Math.max(ax, beats[m.cb].x) : ax; fg += tx(x2, ay + 2, m.cue, '24px ' + AF); }
+      if (m.cue) {
+        // 큐가 마디보다 길면 글자를 줄여서 옆 마디 큐와 겹치지 않게 (최소 14px)
+        const x2 = m.cb && beats[m.cb] ? Math.max(ax, beats[m.cb].x) : ax, room = e - x2 - 6, w0 = tw(m.cue, '24px ' + AF);
+        const fs = w0 > room ? Math.max(14, Math.floor((24 * room) / w0)) : 24;
+        fg += tx(x2, ay + 2, m.cue, fs + 'px ' + AF);
+      }
       if (NAVT[m.nav]) {
         if (m.nav === 'tocoda') fg += coda(e - 12, ay - 7) + tx(e - 25, ay + 2, NAVT[m.nav], '24px ' + AF, 'end');
         else fg += tx(e - 6, ay + 2, NAVT[m.nav], '24px ' + AF, 'end');

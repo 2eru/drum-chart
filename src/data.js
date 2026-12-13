@@ -39,7 +39,7 @@ export const NAVT = { tocoda: 'To Coda', dsc: 'D.S. al Coda', dsf: 'D.S. al Fine
 
 // 마디에 붙는 표기(반복, 섹션, 메모, 셈여림, 진행 기호, %·슬래시)
 export const META = { rs: 0, re: 0, rc: 2, sec: '', cue: '', cb: 0, dyn: '', hp: '', nav: '', mode: '', br: 0 };
-// 한 줄 마디 수 (악보 줄 나누기). 'auto'는 화면 폭에 맞춤
+// 한 줄 마디 수 (악보 줄 나누기, PC 기준. 폰은 최대 4마디로 자동). 'auto'는 화면 폭에 맞춤
 export const MPL = [2, 4, 8, 'auto'];
 
 export const PRE = [
@@ -83,7 +83,7 @@ export function fromPre(P, ts, keep) {
 }
 
 export function newSong(bpm = 100) {
-  return { v: 2, title: '', feel: '', artist: '', memo: '', bpm, ts: '4/4', loop: true, metro: false, range: 'all', mpl: 4,
+  return { v: 2, title: '', feel: '', artist: '', memo: '', bpm, ts: '4/4', loop: true, metro: false, range: 'all', mpl: 8,
     m: [0, 1, 2, 3].map(() => blankMeasure('4/4')) };
 }
 
@@ -98,7 +98,7 @@ export function sample() {
   Object.assign(e, { sec: 'Chorus', cue: 'Shuffle feel', dyn: 'f', nav: 'segno' });
   Object.assign(f, { cue: 'Build', nav: 'fine' });
   return { v: 2, title: '샘플 그루브', feel: 'Medium Rock', artist: '', memo: '2절 끝나고 4마디 브레이크 → 코러스는 셔플 필로 전환',
-    bpm: 96, ts, loop: true, metro: false, range: 'all', mpl: 4, m: [a, b, c, d, e, f] };
+    bpm: 96, ts, loop: true, metro: false, range: 'all', mpl: 8, m: [a, b, c, d, e, f] };
 }
 
 /** 첫 버전(16칸 고정) 저장 형식 → v2 */
@@ -137,7 +137,7 @@ export function fix(o) {
   }));
   const out = { v: 2, title: str(o.title, 60), bpm: Math.min(240, Math.max(30, Math.round(+o.bpm * 10) / 10 || 96)), ts: o.ts,
     loop: o.loop !== false, metro: !!o.metro, range: o.range === 'sel' ? 'sel' : 'all',
-    feel: str(o.feel, 40), artist: str(o.artist, 60), memo: str(o.memo, 1000), mpl: MPL.includes(o.mpl) ? o.mpl : 4, m };
+    feel: str(o.feel, 40), artist: str(o.artist, 60), memo: str(o.memo, 1000), mpl: MPL.includes(o.mpl) ? o.mpl : 8, m };
   if (id) out.id = id;
   return out;
 }
