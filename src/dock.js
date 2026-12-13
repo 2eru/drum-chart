@@ -1,6 +1,6 @@
 // PC 도크 크기 조절
 // - 악보와 도크 사이 가로 손잡이: 도크 높이
-// - 영상 | 편집, 도구 | 격자 사이 세로 손잡이: 너비
+// - 도구 | 격자 사이 세로 손잡이: 너비
 // 끌기, 더블클릭은 기본값, 포커스 후 화살표 키. 조절한 값은 브라우저에 기억.
 import { $ } from './dom.js';
 
@@ -40,13 +40,6 @@ export function initDock() {
     measure: () => $('.ed').getBoundingClientRect().height,
     toValue: e => window.innerHeight - e.clientY - 5,
     min: () => 250, max: () => window.innerHeight - 200,
-  });
-  // 영상 열 너비
-  handle($('#vsplit'), {
-    cssVar: '--vw', key: 'drumchart-vw', step: 30, keys: ['ArrowRight', 'ArrowLeft'],
-    measure: () => $('#vid').getBoundingClientRect().width,
-    toValue: e => e.clientX - 4,
-    min: () => 240, max: () => window.innerWidth - 520,
   });
   // 도구 열 너비
   handle($('#tsplit'), {

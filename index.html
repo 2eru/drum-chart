@@ -25,6 +25,11 @@
 </div></header>
 
 <section id="vid" class="vid" hidden aria-label="참고 영상"><div class="vin">
+  <div class="vbar" id="vbar" title="끌어서 옮기기">
+    <span class="vt">참고 영상</span>
+    <button data-w="320" aria-label="작게">S</button><button data-w="480" aria-label="중간">M</button><button data-w="720" aria-label="크게">L</button>
+    <button id="pmin" aria-label="접기">접기</button><button id="pclose" aria-label="닫기">✕</button>
+  </div>
   <form class="vrow" id="vform">
     <input id="vurl" type="url" inputmode="url" placeholder="유튜브 링크 붙여넣기" aria-label="유튜브 링크">
     <button class="go" type="submit">열기</button>
@@ -43,8 +48,7 @@
     <button id="vabc" class="chip" hidden aria-label="A-B 반복 끄기">A-B</button>
     <button id="vfold" class="fold">접기</button>
   </div>
-</div></section>
-<div id="vsplit" class="vsplit" role="separator" aria-orientation="vertical" tabindex="0" aria-label="영상과 편집 영역 너비 조절 (끌기, 더블클릭은 기본값, ←→ 키)" title="끌어서 너비 조절 · 더블클릭: 기본값"></div>
+</div><div class="vres" id="vres" title="끌어서 크기 조절"></div></section>
 
 <main>
 <section class="sheet">

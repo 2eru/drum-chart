@@ -166,7 +166,7 @@ export function initVideo(key) {
     const p = $('#vid'), show = p.hidden;
     p.hidden = !show;
     $('#vbtn').setAttribute('aria-pressed', show);
-    if (show) { p.classList.remove('min'); $('#vfold').textContent = '접기'; if (!V.kind) $('#vurl').focus(); } else vp.pause();
+    if (show) { p.classList.remove('min'); $('#vfold').textContent = '접기'; const pm = $('#pmin'); if (pm) pm.textContent = '접기'; if (!V.kind) $('#vurl').focus(); } else vp.pause();
   });
   try { $('#vurl').value = localStorage.getItem(key) || ''; } catch (e) { /* 저장 불가 */ }
   const hdr = $('.top');
