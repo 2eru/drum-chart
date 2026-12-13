@@ -77,3 +77,25 @@ export function labels(bi, d, c) {
   }
   return { 2: [n, '&'], 3: [n, '&', 'a'], 4: [n, 'e', '&', 'a'], 6: [n, '·', '·', '&', '·', '·'], 8: [n, '·', 'e', '·', '&', '·', 'a', '·'] }[d];
 }
+
+/**
+ * 파트(송폼 단위) 나누기: 파트 이름(박스)이 붙은 마디부터 다음 이름 전까지가 한 파트.
+ * 첫 마디에 이름이 없으면 그 앞부분은 이름 없는 파트('처음').
+ * 같은 이름이 또 나오면 n으로 몇 번째인지 표시 (A, A₂ …).
+ * 반환: [{ name, start, end, n }]
+ */
+export function parts(song) {
+  const out = [], seen = {};
+  song.m.forEach((m, i) => {
+    if (i === 0 || m.sec) {
+      const name = m.sec || '처음';
+      seen[name] = (seen[name] || 0) + 1;
+      if (out.length) out[out.length - 1].end = i - 1;
+      out.push({ name, start: i, end: song.m.length - 1, n: seen[name] });
+    }
+  });
+  return out;
+}
+
+/** 마디 mi가 속한 파트 번호 */
+export const partOf = (ps, mi) => Math.max(0, ps.findIndex(p => mi >= p.start && mi <= p.end));

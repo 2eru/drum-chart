@@ -39,3 +39,11 @@ test('예전 곡은 한 줄 4마디, 잘못된 값도 4', () => {
   assert.equal(fix({ ...newSong(), mpl: 5 }).mpl, 4);
   assert.equal(fix({ ...newSong(), mpl: 'auto' }).mpl, 'auto');
 });
+
+test('분리 보기: 범위만 그리고, 다음 파트 미리보기는 따로 표시', () => {
+  const s = song(8);
+  const r = score(s, 1240, { only: [2, 4], ghost: [5, 5] });
+  assert.deepEqual(Object.keys(r.G).map(Number), [2, 3, 4, 5]);
+  assert.ok(r.inner.includes('다음 →'));
+  assert.ok(r.inner.includes('opacity=".32"'));
+});

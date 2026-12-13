@@ -153,23 +153,29 @@ export function score(song, W, opt = {}) {
     if (opt.exp) { T.push({ x, y, t, font, an }); return ''; }
     return `<text x="${x}" y="${y}" text-anchor="${an || 'start'}" style="font:${font.replace(/"/g, "'")}">${esc(t)}</text>`;
   };
+  // 그릴 마디 목록: 보통은 전체, 분리 보기면 opt.only=[a,b] 범위 + opt.ghost=[c,d] 다음 파트 미리보기(흐리게)
+  const L = [];
+  if (opt.only) {
+    for (let k = opt.only[0]; k <= opt.only[1]; k++) L.push({ mi: k });
+    if (opt.ghost) for (let k = opt.ghost[0]; k <= opt.ghost[1]; k++) L.push({ mi: k, ghost: 1 });
+  } else for (let k = 0; k < n; k++) L.push({ mi: k });
   let i = 0;
   // 줄 나누기: 한 줄 마디 수(mpl), 마디의 "여기서 줄바꿈"(br), 화면이 좁으면 자동으로 일찍 넘김
   const mpl = song.mpl === 'auto' ? 0 : song.mpl || 4, MINU = W < 560 ? 60 : 28; // MINU: 박 하나에 필요한 최소 폭(px), 폰은 넉넉히
-  while (i < n) {
+  while (i < L.length) {
     const lead = rows.length ? 30 : 58, av = W - lead - 4, ms = [];
     let sum = 0, tight = false;
-    while (i < n) {
-      const m = song.m[i], w = mW(m, c);
+    while (i < L.length) {
+      const m = song.m[L[i].mi], w = mW(m, c);
       if (ms.length && m.br) break;
       if (ms.length && mpl && ms.length >= mpl) break;
       if (ms.length && (sum + w) * (mpl ? MINU : Uw) > av) { tight = true; break; }
-      ms.push({ mi: i, w }); sum += w; i++;
+      ms.push({ mi: L[i].mi, ghost: L[i].ghost, w }); sum += w; i++;
     }
     // 폭: 꽉 찬 줄·좁아서 넘긴 줄은 화면 폭에 맞춤. 마디가 모자란 줄(마지막·줄바꿈)은 꽉 찬 줄과 같은 마디 폭으로(오른쪽이 비게)
     const sc = mpl
       ? (tight ? av / sum : Math.min(av / sum, (av * ms.length) / (sum * mpl)))
-      : (i >= n && sum * Uw < av * 0.6 ? Uw * 1.2 : av / sum);
+      : (i >= L.length && sum * Uw < av * 0.6 ? Uw * 1.2 : av / sum);
     let x = lead;
     ms.forEach(q => { q.x = x; q.w *= sc; x += q.w; });
     rows.push({ lead, ms, end: x });
@@ -190,6 +196,7 @@ export function score(song, W, opt = {}) {
     fg += `<rect x="10" y="${st + 10}" width="4" height="20"/><rect x="18" y="${st + 10}" width="4" height="20"/>`;
     if (!ri) fg += `<text x="42" y="${st + 19}" class="ts">${tn}</text><text x="42" y="${st + 39}" class="ts">${td}</text>`;
     r.ms.forEach(q => {
+      const f0 = fg.length;
       const m = song.m[q.mi], mx = q.x, mw = q.w, L = mx + 9 + (m.rs ? 14 : 0), Rr = mx + mw - 6 - (m.re ? 14 : 0), tot = m.b.reduce((a, b) => a + bW(b.d, c), 0);
       let bx = L;
       const beats = m.b.map(b => { const w = (Rr - L) * bW(b.d, c) / tot, o = { x: bx, w, d: b.d }; bx += w; return o; });
@@ -230,6 +237,11 @@ export function score(song, W, opt = {}) {
       else for (let b = 0; b < m.b.length; b++) {
         const v1 = INST.some(i => i.v === 1 && m.b[b].n[i.id].some(Boolean));
         fg += beat(m, b, 1, g, st, c) + beat(m, b, 2, g, st, c, v1);
+      }
+      // 다음 파트 미리보기는 흐리게 + "다음 →" 표시
+      if (q.ghost) {
+        fg = fg.slice(0, f0) + `<g opacity=".32">${fg.slice(f0)}</g>`;
+        if (q.mi === opt.ghost[0]) fg += `<text x="${mx + 4}" y="${top + 8}" style="font:700 12px Archivo,'Noto Sans KR',sans-serif;fill:#e2361e">다음 →</text>`;
       }
       if (!opt.exp) fg += `<rect class="hit" data-m="${q.mi}" x="${mx}" y="${top}" width="${mw}" height="${rh}"/>`;
     });

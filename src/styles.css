@@ -274,3 +274,16 @@ body.recording .gw{box-shadow:inset 0 0 0 2px var(--acc)}
 /* 범위 선택된 마디 탭 */
 .tab.in{background:color-mix(in srgb,var(--acc) 14%,var(--pan));border-color:var(--acc)}
 .tab.on.in{background:var(--ink);border-color:var(--ink)}
+
+/* 파트 버튼 줄 (악보 종이 위라 밝은 색 고정) */
+.pbar{display:flex;align-items:center;gap:8px;margin:8px 0 2px;padding:6px 0;border-top:1px solid #ece7df;border-bottom:1px solid #ece7df}
+.vmode{display:inline-flex;flex:none;background:#efeae2;border-radius:9px;padding:2px}
+.vmode button{height:30px;border:0;background:none;border-radius:7px;padding:0 10px;font:600 13px "Noto Sans KR",sans-serif;color:#555;cursor:pointer}
+.vmode button[aria-pressed=true]{background:#fff;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.pbtns{display:flex;gap:6px;flex:1;padding:2px}
+.pb{flex:none;height:32px;border:1.5px solid #222;border-radius:4px;background:#fff;color:#111;padding:0 10px;font:700 14px Archivo,"Noto Sans KR",sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.pb small{font:500 11px Archivo,sans-serif;color:#888}
+.pb.on{background:#111;color:#fff;border-color:#111}.pb.on small{color:#bbb}
+.pdup{flex:none;height:32px;border:1px solid #d8d2c8;border-radius:8px;background:#fff;color:#333;padding:0 10px;font:500 13px "Noto Sans KR",sans-serif;cursor:pointer}
+.pbar.one .pbtns::before{content:"파트 이름(파트·큐 탭)을 붙이면 여기에 파트 버튼이 생겨요";font-size:12px;color:#999;align-self:center}
+.pbar.one .pdup,.pbar.one .vmode{display:none}

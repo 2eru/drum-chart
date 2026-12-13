@@ -56,6 +56,11 @@
     <input id="ttl" class="ttl" aria-label="곡 제목" placeholder="곡 제목" maxlength="60">
     <input id="art" class="art" aria-label="아티스트" placeholder="아티스트" maxlength="60">
     <div class="meta"><span class="ml"><input id="feel" class="feel" aria-label="스타일" placeholder="스타일 / 필" maxlength="40"><span id="tempo"></span></span><span id="tsl"></span></div>
+    <div class="pbar" id="pbar">
+      <div class="vmode" id="vmode" role="group" aria-label="보기"><button data-v="part">분리</button><button data-v="all">전체</button></div>
+      <div class="pbtns scroll" id="pbtns" role="group" aria-label="파트"></div>
+      <button id="pdup" class="pdup" title="지금 파트를 통째로 바로 뒤에 복제">파트 복제</button>
+    </div>
     <div id="score"></div>
     <textarea id="memo" class="memo" rows="1" maxlength="1000" aria-label="악보 메모" placeholder="악보 메모 — 큐, 편성, 주의할 점 (예: 기타 솔로 뒤 브레이크 2마디)"></textarea>
   </div>
@@ -75,7 +80,7 @@
     <div id="tabs" class="tabs scroll"></div>
     <button id="br" class="btn brb" aria-pressed="false" title="선택한 마디부터 악보의 다음 줄에서 시작">↵ 이 마디부터 다음 줄</button>
     <div class="dtabs" role="tablist" aria-label="편집 패널">
-      <button role="tab" data-p="note" aria-selected="true">노트</button><button role="tab" data-p="ann" aria-selected="false">메모·기호</button><button role="tab" data-p="rec" aria-selected="false">녹음</button>
+      <button role="tab" data-p="note" aria-selected="true">노트</button><button role="tab" data-p="ann" aria-selected="false">파트·큐</button><button role="tab" data-p="rec" aria-selected="false">녹음</button>
     </div>
     <label class="lbl fol"><input id="follow" type="checkbox" checked> 재생 따라가기</label>
   </div>
@@ -97,11 +102,11 @@
     </div>
   </div>
   <div class="pn ann" data-p="ann" hidden>
-    <h3 id="annh">마디 메모 · 기호</h3>
+    <h3 id="annh">파트 · 큐</h3>
     <div class="af">
-      <label>섹션<input id="a-sec" list="dl-sec" maxlength="24" placeholder="Verse, Chorus…"></label>
-      <label class="wide">메모<input id="a-cue" list="dl-cue" maxlength="40" placeholder="Fill, Build, Hits…"></label>
-      <label>메모 위치<select id="a-cb"></select></label>
+      <label>파트 이름 (여기서 새 파트)<input id="a-sec" list="dl-sec" maxlength="24" placeholder="Intro, A, B, Chorus…"></label>
+      <label class="wide">큐 (브레이크·필인 등)<input id="a-cue" list="dl-cue" maxlength="40" placeholder="브레이크, 필인, Hits…"></label>
+      <label>큐 위치<select id="a-cb"></select></label>
       <label>셈여림<select id="a-dyn"></select></label>
       <label>헤어핀<select id="a-hp"><option value="">없음</option><option value="&lt;">크레셴도 &lt;</option><option value="&gt;">디크레셴도 &gt;</option></select></label>
       <label>진행 기호<select id="a-nav"></select></label>
@@ -130,10 +135,10 @@
     <div class="keys"><span><kbd>Space</kbd>킥</span><span><kbd>V</kbd>하이햇 페달</span><span><kbd>F</kbd>스네어</span><span><kbd>J</kbd>하이햇</span><span><kbd>K</kbd>오픈 하이햇</span><span><kbd>U</kbd>크래시</span><span><kbd>I</kbd>라이드</span><span><kbd>E</kbd>하이탐</span><span><kbd>R</kbd>미드탐</span><span><kbd>T</kbd>플로어탐</span><span><kbd>Shift</kbd>+ 악센트</span><span><kbd>Esc</kbd>녹음 끝</span></div>
   </div>
   <div id="tsplit" class="vsplit tsplit" role="separator" aria-orientation="vertical" tabindex="0" aria-label="도구와 격자 너비 조절 (끌기, 더블클릭은 기본값, ←→ 키)" title="끌어서 너비 조절 · 더블클릭: 기본값"></div>
-  <datalist id="dl-sec"><option>Intro</option><option>Verse</option><option>Verse 2</option><option>Pre-Chorus</option><option>Chorus</option><option>Bridge</option><option>Interlude</option><option>Solo</option><option>Breakdown</option><option>Outro</option><option>Ending</option><option>A</option><option>B</option><option>C</option></datalist>
-  <datalist id="dl-cue"><option>Fill</option><option>Build</option><option>Hits</option><option>Break</option><option>Stop</option><option>Tacet</option><option>Groove</option><option>Half-time</option><option>Double-time</option><option>4 on the floor</option><option>Ride</option><option>Cross-stick</option><option>Brushes</option><option>Toms</option><option>w/ Bass</option><option>w/ Gtr</option><option>Count-in</option><option>Rit.</option><option>Fermata</option><option>Fade out</option><option>Ad lib.</option></datalist>
+  <datalist id="dl-sec"><option>Intro</option><option>A</option><option>B</option><option>C</option><option>D</option><option>Verse</option><option>Pre-Chorus</option><option>Chorus</option><option>Bridge</option><option>Interlude</option><option>Solo</option><option>Outro</option><option>Ending</option><option>인트로</option><option>간주</option><option>아웃트로</option></datalist>
+  <datalist id="dl-cue"><option>브레이크</option><option>스톱</option><option>필인</option><option>히트</option><option>빌드업</option><option>타임</option><option>그루브</option><option>하프타임</option><option>더블타임</option><option>크래시</option><option>페이드아웃</option><option>Break</option><option>Stop</option><option>Fill</option><option>Hits</option><option>Build</option><option>Time</option><option>Groove</option><option>Half-time</option><option>Double-time</option><option>Tacet</option><option>4 on the floor</option><option>Cross-stick</option><option>Ride</option><option>Toms</option><option>w/ Bass</option><option>Rit.</option><option>Fermata</option><option>Count-in</option><option>Ad lib.</option></datalist>
   <div class="gw scroll"><div id="lock" class="lock" hidden><span>이 마디는 <b>%·슬래시 표시</b>라서 격자가 잠겨 있어요. 재생할 땐 앞에 노트로 적은 마디를 그대로 연주해요.</span><button id="unlock" class="btn">노트로 되돌리기</button></div><div id="grid"></div></div>
-  <p class="hint">박마다 위쪽 칸에서 분할(8분·16분·셋잇단·6연음·32분)을 고를 수 있어요. 세기와 장식음을 고른 뒤 칸을 누르면 찍히고, 같은 칸을 다시 누르면 지워져요. 장식음은 손으로 치는 악기에만 붙어요. 컴퓨터에선 Space 재생, ←/→ 마디 이동(Shift: 범위 선택), Ctrl+C/X/V 복사·잘라내기·붙여넣기(Shift+V 끼워넣기), Delete 비우기, Ctrl+Z 되돌리기, T 탭 템포, 영상은 J/K/L, [ ] 로 A·B 지정.</p>
+  <p class="hint">박마다 위쪽 칸에서 분할(8분·16분·셋잇단·6연음·32분)을 고를 수 있어요. 세기와 장식음을 고른 뒤 칸을 누르면 찍히고, 같은 칸을 다시 누르면 지워져요. 장식음은 손으로 치는 악기에만 붙어요. 컴퓨터에선 Space 재생, ←/→ 마디 이동(Shift: 범위 선택), PageUp/PageDown 이전·다음 파트(페이지 넘김 페달도 됨), Ctrl+C/X/V 복사·잘라내기·붙여넣기(Shift+V 끼워넣기), Delete 비우기, Ctrl+Z 되돌리기, T 탭 템포, 영상은 J/K/L, [ ] 로 A·B 지정.</p>
 </section>
 
 

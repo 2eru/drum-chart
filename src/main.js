@@ -1,7 +1,7 @@
 // 앱 상태와 화면 연결: 악보·격자·마디 탭·도구·곡 목록·대화상자
 
 import { INST, TS, DIVS, PRE, DYN, NAV, preK, fromPre, blankMeasure, blankBeat, convert, changeTs, fix, newSong, uid } from './data.js';
-import { labels } from './notation.js';
+import { labels, parts, partOf } from './notation.js';
 import { score, SVGCSS, noteIcon, tw } from './render.js';
 import { createPlayer } from './audio.js';
 import { loadLib, readSong, writeSong, setCurrent, removeSong, sorted, allSongs } from './store.js';
@@ -20,6 +20,9 @@ let sel = 0, dyn = 1, orn = 0, U = [], R = [], geo = [], cur = null;
 // 범위 선택: anc(시작점)가 있으면 anc~sel이 선택 범위, 없으면 sel 한 마디. 격자는 항상 sel을 보여 줌
 let anc = null;
 const range = () => (anc == null ? [sel, sel] : [Math.min(anc, sel), Math.max(anc, sel)]);
+// 보기: 'part' 파트 분리(지금 파트만 + 다음 파트 미리보기), 'all' 전체
+let view = 'part';
+try { view = localStorage.getItem('drumchart-view') || 'part'; } catch (e) { /* 기본 */ }
 const tsi = () => TS[S.ts];
 
 const player = createPlayer({
@@ -44,13 +47,32 @@ function openSong(song) {
 
 /* ---------- 악보 ---------- */
 function draw() {
-  const box = $('#score'), W = Math.max(280, box.clientWidth), r = score(S, W, { sel, range: anc == null ? null : range() });
+  const box = $('#score'), W = Math.max(280, box.clientWidth), ps = parts(S), pi = partOf(ps, sel), p = ps[pi], nx = ps[pi + 1];
+  const opt = { sel, range: anc == null ? null : range() };
+  if (view === 'part' && ps.length > 1) { opt.only = [p.start, p.end]; if (nx) opt.ghost = [nx.start, Math.min(nx.end, nx.start + 1)]; }
+  const r = score(S, W, opt);
+  partBar(ps, pi);
   geo = r.G;
   box.innerHTML = `<svg class="sc" width="${W}" height="${r.H}" viewBox="0 0 ${W} ${r.H}" role="img" aria-label="드럼 악보" fill="#111"><style>${SVGCSS}</style>${r.inner}</svg>`;
   if (cur) mark(cur);
 }
 
 /** 재생·녹음 위치 표시. "재생 따라가기"가 켜져 있으면(녹음은 항상) 격자와 선택 마디가 진행 마디를 따라감 */
+/** 파트 버튼 줄 */
+const SUB = '₀₁₂₃₄₅₆₇₈₉';
+function partBar(ps, pi) {
+  $('#pbtns').innerHTML = ps.map((p, i) => `<button class="pb${i === pi ? ' on' : ''}" data-i="${i}" title="${p.start + 1}~${p.end + 1}마디">${esc(p.name)}${p.n > 1 ? String(p.n).split('').map(d => SUB[d]).join('') : ''}<small>${p.end - p.start + 1}</small></button>`).join('');
+  const on = $('#pbtns .on'), pb = $('#pbtns');
+  if (on && (on.offsetLeft < pb.scrollLeft || on.offsetLeft + on.offsetWidth > pb.scrollLeft + pb.clientWidth)) pb.scrollLeft = on.offsetLeft - 40;
+  $$('#vmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
+  $('#pbar').classList.toggle('one', ps.length < 2);
+}
+function goPart(d) {
+  const ps = parts(S), i = Math.max(0, Math.min(ps.length - 1, partOf(ps, sel) + d));
+  sel = ps[i].start; anc = null; revealed = -1; refresh();
+  if (view === 'part') $('.sheet').scrollTop = 0;
+}
+
 function mark(c, force) {
   cur = c;
   if ((force || $('#follow').checked) && c.m !== sel && S.m[c.m]) {
@@ -150,7 +172,7 @@ function ui() {
   if (fa !== $('#a-sec')) $('#a-sec').value = m.sec;
   if (fa !== $('#a-cue')) $('#a-cue').value = m.cue;
   $('#a-cb').value = m.cb; $('#a-dyn').value = m.dyn; $('#a-hp').value = m.hp; $('#a-nav').value = m.nav; $('#a-mode').value = m.mode;
-  $('#annh').textContent = `${sel + 1}마디 메모 · 기호`;
+  $("#annh").textContent = `${sel + 1}마디 · 파트 · 큐`;
   $('#tsl').dataset.r = anc == null ? '' : `${range()[0] + 1}~${range()[1] + 1}마디 선택 · `;
   $('#tempo').innerHTML = `${noteIcon(tsi().c)} = ${S.bpm}`;
   $('#tsl').textContent = `${$('#tsl').dataset.r || ''}${S.ts} · ${S.m.length}마디`;
@@ -335,6 +357,20 @@ $('#ts').addEventListener('change', e => {
   if (r.moved || r.lost) toast(`박자를 바꾸면서 노트 ${r.moved}개가 옮겨지고 ${r.lost}개가 빠졌어요 — 되돌리기 가능`);
 });
 $('#png').addEventListener('click', () => savePng(S));
+$('#pbtns').addEventListener('click', e => { const b = e.target.closest('.pb'); if (b) { const p = parts(S)[+b.dataset.i]; sel = p.start; anc = null; revealed = -1; refresh(); } });
+$('#vmode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  view = b.dataset.v; revealed = -1;
+  try { localStorage.setItem('drumchart-view', view); } catch (err) { /* 저장 불가 */ }
+  refresh();
+});
+$('#pdup').addEventListener('click', () => {
+  const ps = parts(S), p = ps[partOf(ps, sel)];
+  snap();
+  S.m.splice(p.end + 1, 0, ...JSON.parse(JSON.stringify(S.m.slice(p.start, p.end + 1))));
+  sel = p.end + 1; anc = null; revealed = -1; refresh();
+  toast(`'${p.name}' 파트(${p.end - p.start + 1}마디)를 복제했어요 — 다른 부분만 고치세요`);
+});
 
 /* ---------- 곡 목록 ---------- */
 const ago = t => {
@@ -426,6 +462,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { $('#dlg').hidden = true; libClose(); }
   if (e.target.closest('input:not([type=checkbox]),textarea,select') || !$('#dlg').hidden || !$('#lib').hidden) return;
   if (e.code === 'Space') { e.preventDefault(); player.toggle(); }
+  else if (e.key === 'PageDown') { e.preventDefault(); goPart(1); }
+  else if (e.key === 'PageUp') { e.preventDefault(); goPart(-1); }
   else if (e.key === 'ArrowRight') pick(Math.min(S.m.length - 1, sel + 1), e.shiftKey);
   else if (e.key === 'ArrowLeft') pick(Math.max(0, sel - 1), e.shiftKey);
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !String(getSelection())) { e.preventDefault(); doCopy(false); }

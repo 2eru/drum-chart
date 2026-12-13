@@ -57,3 +57,20 @@ test('% 마디는 앞의 노트 마디를 연주', () => {
   assert.equal(sourceMeasure(s, 2), a);
   assert.equal(sourceMeasure(song([M({ mode: 'sim' })]), 0), null);
 });
+
+import { parts, partOf } from '../src/notation.js';
+
+test('파트 나누기: 이름 붙은 마디부터 다음 이름 전까지', () => {
+  const s = { m: [M({ sec: 'Intro' }), M(), M({ sec: 'A' }), M(), M(), M({ sec: 'A' }), M()] };
+  assert.deepEqual(parts(s), [
+    { name: 'Intro', start: 0, end: 1, n: 1 },
+    { name: 'A', start: 2, end: 4, n: 1 },
+    { name: 'A', start: 5, end: 6, n: 2 },
+  ]);
+  assert.equal(partOf(parts(s), 4), 1);
+});
+
+test('파트: 첫 마디에 이름이 없으면 "처음", 이름이 하나도 없으면 전체가 한 파트', () => {
+  assert.deepEqual(parts({ m: [M(), M({ sec: 'B' })] }).map(p => p.name), ['처음', 'B']);
+  assert.deepEqual(parts({ m: [M(), M(), M()] }), [{ name: '처음', start: 0, end: 2, n: 1 }]);
+});
