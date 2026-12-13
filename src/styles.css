@@ -178,18 +178,25 @@ body.recording .gw{box-shadow:inset 0 0 0 2px var(--acc)}
 #tsync[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #aval{font-variant-numeric:tabular-nums}
 
+/* 도크 손잡이는 PC 레이아웃에서만 */
+.dockh{display:none}
+
 /* PC: 악보는 위(전체 폭, 여기만 스크롤), 아래 도크에 [영상 | 편집] */
 @media (min-width:1000px) and (min-height:600px){
-  :root{--dock:clamp(380px,calc(100vh - 270px),600px);--vw:min(38vw,620px);--cw:30px;--cs:24px}
+  :root{--dock:clamp(220px,36vh,400px);--vw:min(38vw,620px);--cw:30px;--cs:24px}
   html,body{height:100%}
-  body{display:grid;height:100vh;height:100dvh;overflow:hidden;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) var(--dock);grid-template-areas:"top" "sheet" "ed"}
-  body:has(#vid:not([hidden])){grid-template-columns:var(--vw) minmax(0,1fr);grid-template-areas:"top top" "sheet sheet" "vid ed"}
+  body{display:grid;height:100vh;height:100dvh;overflow:hidden;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 10px var(--dock);grid-template-areas:"top" "sheet" "hd" "ed"}
+  body:has(#vid:not([hidden])){grid-template-columns:var(--vw) minmax(0,1fr);grid-template-areas:"top top" "sheet sheet" "hd hd" "vid ed"}
   .top{grid-area:top;position:static}
   main{display:contents}
   .sheet{grid-area:sheet;overflow-y:auto;padding:14px 20px 4px;scroll-padding:12px}
   .sheet>*{max-width:1240px;margin-left:auto;margin-right:auto}
   .sheet .foot{margin:14px auto 10px;padding-top:12px}
-  .ed{grid-area:ed;overflow-y:auto;margin:0;padding:10px 16px 8px;border-top:1px solid var(--line);background:var(--bg);box-shadow:0 -6px 18px rgba(0,0,0,.06)}
+  .ed{grid-area:ed;overflow-y:auto;margin:0;padding:8px 16px 8px;background:var(--bg)}
+  .dockh{display:block;grid-area:hd;cursor:row-resize;touch-action:none;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.06);position:relative}
+  .dockh::after{content:"";position:absolute;left:50%;top:3px;width:48px;height:4px;margin-left:-24px;border-radius:2px;background:var(--line)}
+  .dockh:hover::after,.dockh.drag::after,.dockh:focus-visible::after{background:var(--acc)}
+  .vid{border-top:0}
   .vid{grid-area:vid;position:static;box-shadow:none;border-top:1px solid #000;min-height:0;display:flex}
   .vin{flex:1;display:flex;flex-direction:column;min-height:0;max-width:none;width:100%}
   .stage{flex:1;min-height:0;aspect-ratio:auto;max-width:none}

@@ -8,6 +8,7 @@ import { loadLib, readSong, writeSong, setCurrent, removeSong, sorted, allSongs 
 import { savePng, saveFile, safeName } from './export.js';
 import { initVideo } from './video.js';
 import { initRecorder } from './recorder.js';
+import { initDock } from './dock.js';
 import { $, $$, esc, toast } from './dom.js';
 
 /* ---------- 상태 ---------- */
@@ -345,6 +346,7 @@ document.addEventListener('keydown', e => {
 
 /* ---------- 시작 ---------- */
 initVideo('drumscore-v1-yt');
+initDock();
 initRecorder({
   song: () => S, sel: () => sel, player, snap, undo, refresh, setBpm,
   show: mi => { sel = mi; refresh(); },
