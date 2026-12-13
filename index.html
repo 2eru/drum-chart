@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>드럼 악보</title>
+<meta name="claude:search" content="드럼 악보를 그리고 들어 보는 웹 에디터. 악기별 격자를 눌러 노트를 찍으면 위쪽 오선보에 드럼 기보법(손은 기둥 위, 발은 기둥 아래)으로 바로 그려진다. 박마다 8분·16분·셋잇단·6연음·32분 분할, 2/4·3/4·4/4·6/8·12/8 박자, 악센트·고스트노트·오픈 하이햇·플램·드래그·버즈, 반복 기호, 섹션·손글씨 메모·셈여림·D.S./Coda 같은 실제 드럼 차트 표기, PNG 저장, 여러 곡 저장, 영상 A-B 구간 반복과 탭 템포, 마디 추가와 복제, 패턴 프리셋, BPM 재생과 메트로놈을 지원하고, 유튜브 링크나 영상 파일을 위에 띄워 놓고 들으며 바로 채보할 수 있다(접으면 10초 이동·재생·재생바만 남음). 드럼 머신 스텝 시퀀서와 악보 편집기를 합친 형태로 휴대폰과 컴퓨터에서 모두 쓴다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+
+<header class="top"><div class="in">
+  <div class="brand"><h1>드럼 악보</h1><button id="libb" class="lb">곡 목록</button></div>
+  <button id="play" class="play"><svg viewBox="0 0 14 14"><path d="M2 1l11 6-11 6z"/></svg><span>재생</span></button>
+  <div class="bpm"><button id="bm" aria-label="BPM 내리기">−</button><input id="bpm" type="number" inputmode="numeric" min="40" max="240" aria-label="BPM"><span>BPM</span><button id="bp" aria-label="BPM 올리기">+</button></div>
+  <button id="tap" aria-label="탭 템포">탭</button>
+  <button id="loop" class="tg" aria-pressed="true">반복</button>
+  <button id="met" class="tg" aria-pressed="false">메트로놈</button>
+  <select id="rng" aria-label="재생 범위"><option value="all">전체 재생</option><option value="sel">선택 마디만</option></select>
+  <button id="vbtn" class="tg" aria-pressed="false">영상</button>
+  <span class="sp"></span>
+  <button id="un" aria-label="되돌리기">↶<span class="tx"> 되돌리기</span></button><button id="re2" aria-label="다시">↷<span class="tx"> 다시</span></button>
+</div></header>
+
+<section id="vid" class="vid" hidden aria-label="참고 영상"><div class="vin">
+  <form class="vrow" id="vform">
+    <input id="vurl" type="url" inputmode="url" placeholder="유튜브 링크 붙여넣기" aria-label="유튜브 링크">
+    <button class="go" type="submit">열기</button>
+    <label>파일<input id="vfile" type="file" accept="video/*,audio/*" hidden></label>
+    <select id="vrate" aria-label="재생 속도"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option></select>
+  </form>
+  <div class="stage" id="stage"><div class="vmsg" id="vmsg">유튜브 링크를 넣고 열기를 누르세요</div><video id="vf" playsinline hidden></video></div>
+  <div class="abr"><button id="va" class="abb" disabled>A 지정</button><button id="vbb" class="abb" disabled>B 지정</button><button id="vab" class="abb" aria-pressed="false" disabled>A-B 반복</button><button id="vabx" class="abb" disabled>지우기</button></div>
+  <div class="ctl">
+    <button id="vb" aria-label="10초 뒤로" disabled><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/><text x="12" y="16" text-anchor="middle">10</text></svg></button>
+    <button id="vp" aria-label="재생" disabled><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
+    <button id="vn" aria-label="10초 앞으로" disabled><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/><text x="12" y="16" text-anchor="middle">10</text></svg></button>
+    <span class="tm" id="vt">0:00</span>
+    <input id="vs" type="range" min="0" max="1000" value="0" aria-label="재생 위치" disabled>
+    <span class="tm" id="vd">0:00</span>
+    <button id="vabc" class="chip" hidden aria-label="A-B 반복 끄기">A-B</button>
+    <button id="vfold" class="fold">접기</button>
+  </div>
+</div></section>
+
+<main>
+<section class="sheet">
+  <div class="paper">
+    <input id="ttl" class="ttl" aria-label="곡 제목" placeholder="곡 제목" maxlength="60">
+    <input id="art" class="art" aria-label="아티스트" placeholder="아티스트" maxlength="60">
+    <div class="meta"><span class="ml"><input id="feel" class="feel" aria-label="스타일" placeholder="스타일 / 필" maxlength="40"><span id="tempo"></span></span><span id="tsl"></span></div>
+    <div id="score"></div>
+    <textarea id="memo" class="memo" rows="1" maxlength="1000" aria-label="악보 메모" placeholder="악보 메모 — 큐, 편성, 주의할 점 (예: 기타 솔로 뒤 브레이크 2마디)"></textarea>
+  </div>
+  <p class="note">처음엔 샘플 그루브가 들어 있어요. 곡은 위의 "곡 목록"에서 여러 개 만들고 바꿀 수 있어요. 악보에서 마디를 누르면 아래 격자에서 그 마디를 고칠 수 있어요.</p>
+</section>
+
+<section class="ed">
+  <div class="bar"><div id="tabs" class="tabs scroll"></div></div>
+  <div class="bar">
+    <button id="add" class="btn">+ 마디</button>
+    <button id="dup" class="btn">복제</button>
+    <button id="clr" class="btn">비우기</button>
+    <button id="del" class="btn">삭제</button>
+    <span class="vl"></span>
+    <button id="rs" class="btn" aria-pressed="false">반복 시작 |:</button>
+    <button id="re" class="btn" aria-pressed="false">반복 끝 :|</button>
+    <label class="lbl" id="rcl" hidden>횟수 <select id="rc" class="btn"><option value="2">2번</option><option value="3">3번</option><option value="4">4번</option><option value="6">6번</option><option value="8">8번</option></select></label>
+  </div>
+  <details class="ann" open>
+    <summary id="annh">마디 메모 · 기호</summary>
+    <div class="af">
+      <label>섹션<input id="a-sec" list="dl-sec" maxlength="24" placeholder="Verse, Chorus…"></label>
+      <label class="wide">메모<input id="a-cue" list="dl-cue" maxlength="40" placeholder="Fill, Build, Hits…"></label>
+      <label>메모 위치<select id="a-cb"></select></label>
+      <label>셈여림<select id="a-dyn"></select></label>
+      <label>헤어핀<select id="a-hp"><option value="">없음</option><option value="&lt;">크레셴도 &lt;</option><option value="&gt;">디크레셴도 &gt;</option></select></label>
+      <label>진행 기호<select id="a-nav"></select></label>
+      <label>마디 표시<select id="a-mode"><option value="">노트</option><option value="sim">% 앞 마디 반복</option><option value="sl">슬래시 (타임)</option></select></label>
+    </div>
+  </details>
+  <datalist id="dl-sec"><option>Intro</option><option>Verse</option><option>Verse 2</option><option>Pre-Chorus</option><option>Chorus</option><option>Bridge</option><option>Interlude</option><option>Solo</option><option>Breakdown</option><option>Outro</option><option>Ending</option><option>A</option><option>B</option><option>C</option></datalist>
+  <datalist id="dl-cue"><option>Fill</option><option>Build</option><option>Hits</option><option>Break</option><option>Stop</option><option>Tacet</option><option>Groove</option><option>Half-time</option><option>Double-time</option><option>4 on the floor</option><option>Ride</option><option>Cross-stick</option><option>Brushes</option><option>Toms</option><option>w/ Bass</option><option>w/ Gtr</option><option>Count-in</option><option>Rit.</option><option>Fermata</option><option>Fade out</option><option>Ad lib.</option></datalist>
+  <div class="bar">
+    <div class="seg" id="tools" aria-label="세기"><button data-t="1">일반</button><button data-t="2">악센트 &gt;</button><button data-t="3">고스트 ( )</button></div>
+    <div class="seg" id="orns" aria-label="장식음"><button data-o="0">장식 없음</button><button data-o="1">플램 F</button><button data-o="2">드래그 D</button><button data-o="3">버즈 Z</button></div>
+  </div>
+  <div class="bar">
+    <label class="lbl">패턴 <select id="pre" class="btn"></select></label>
+    <label class="lbl">박자 <select id="ts" class="btn"><option>2/4</option><option>3/4</option><option>4/4</option><option>6/8</option><option>12/8</option></select></label>
+    <label class="lbl">분할 <select id="alld" class="btn"></select></label>
+  </div>
+  <div class="gw scroll"><div id="lock" class="lock" hidden><span>이 마디는 <b>%·슬래시 표시</b>라서 격자가 잠겨 있어요. 재생할 땐 앞에 노트로 적은 마디를 그대로 연주해요.</span><button id="unlock" class="btn">노트로 되돌리기</button></div><div id="grid"></div></div>
+  <p class="hint">마디 메모 칸에서 섹션 이름(박스), 손글씨 메모, 셈여림·헤어핀, D.S./Coda 같은 진행 기호를 넣을 수 있고 재생도 진행 기호를 따라가요. 박마다 위쪽 칸에서 분할(8분·16분·셋잇단·6연음·32분)을 따로 고를 수 있어요. 세기와 장식음을 고른 뒤 칸을 누르면 찍히고, 같은 칸을 다시 누르면 지워져요. 장식음은 손으로 치는 악기에만 붙어요. 컴퓨터에선 Space 재생, ←/→ 마디 이동, Ctrl+Z 되돌리기, T 탭 템포, 영상은 J/K/L, [ ] 로 A·B 지정.</p>
+</section>
+
+<div class="foot">
+  <button id="cp" class="btn">공유 코드 복사</button>
+  <button id="ld" class="btn">코드 불러오기</button>
+  <button id="png" class="btn">PNG로 저장</button>
+  <button id="nw" class="btn">새 악보</button>
+</div>
+</main>
+<div id="dlg" class="dlg" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="dh">
+  <h2 id="dh"></h2><p id="dp"></p><textarea id="dt" aria-label="코드"></textarea>
+  <div class="bar"><button id="dx" class="btn">닫기</button><button id="dok" class="btn pri"></button></div>
+</div></div>
+<button id="fab" class="fab" aria-label="재생"><svg viewBox="0 0 14 14"><path d="M2 1l11 6-11 6z"/></svg></button>
+<div id="lib" class="dlg" hidden><div class="box lbx" role="dialog" aria-modal="true" aria-labelledby="lh">
+  <div class="lhd"><h2 id="lh">곡 목록</h2><span id="lcount" class="lc"></span><button id="lclose" class="btn">닫기</button></div>
+  <div class="bar"><button id="lnew" class="btn pri">+ 새 악보</button><button id="ldup" class="btn">지금 악보 복제</button></div>
+  <ul id="lul" class="lul"></ul>
+  <div class="bar lft"><button id="lbak" class="btn">전체 백업 저장</button><label class="btn">백업 불러오기<input id="lres" type="file" accept=".json,application/json" hidden></label></div>
+  <p class="lnote">곡은 이 브라우저에만 저장돼요. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 백업해 두세요.</p>
+</div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

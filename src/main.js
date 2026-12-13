@@ -1,0 +1,331 @@
+// 앱 상태와 화면 연결: 악보·격자·마디 탭·도구·곡 목록·대화상자
+
+import { INST, TS, DIVS, PRE, DYN, NAV, preK, fromPre, blankMeasure, blankBeat, convert, changeTs, fix, newSong, uid } from './data.js';
+import { labels } from './notation.js';
+import { score, SVGCSS, noteIcon, tw } from './render.js';
+import { createPlayer } from './audio.js';
+import { loadLib, readSong, writeSong, setCurrent, removeSong, sorted, allSongs } from './store.js';
+import { savePng, saveFile, safeName } from './export.js';
+import { initVideo } from './video.js';
+import { $, $$, esc, toast } from './dom.js';
+
+/* ---------- 상태 ---------- */
+const lib = loadLib();
+let S = readSong(lib.cur) || readSong(lib.list[0].id);
+let sel = 0, dyn = 1, orn = 0, U = [], R = [], geo = [], cur = null;
+const tsi = () => TS[S.ts];
+
+const player = createPlayer({
+  song: () => S,
+  sel: () => sel,
+  onMark: c => mark(c),
+  onState: on => { if (!on) unmark(); ui(); },
+});
+
+function save() { writeSong(lib, S); }
+function snap() { U.push(JSON.stringify(S)); if (U.length > 100) U.shift(); R = []; }
+function undo() { if (!U.length) return; R.push(JSON.stringify(S)); S = JSON.parse(U.pop()); refresh(); }
+function redo() { if (!R.length) return; U.push(JSON.stringify(S)); S = JSON.parse(R.pop()); refresh(); }
+
+/** 다른 곡으로 바꿈 (되돌리기 기록은 곡마다 새로) */
+function openSong(song) {
+  if (player.playing) player.stop();
+  S = song; sel = 0; U = []; R = []; cur = null;
+  setCurrent(lib, S.id);
+  save(); refresh();
+}
+
+/* ---------- 악보 ---------- */
+function draw() {
+  const box = $('#score'), W = Math.max(280, box.clientWidth), r = score(S, W, { sel });
+  geo = r.G;
+  box.innerHTML = `<svg class="sc" width="${W}" height="${r.H}" viewBox="0 0 ${W} ${r.H}" role="img" aria-label="드럼 악보" fill="#111"><style>${SVGCSS}</style>${r.inner}</svg>`;
+  if (cur) mark(cur);
+}
+
+function mark(c) {
+  cur = c;
+  const ph = $('#ph'), g = geo[c.m];
+  if (ph && g && g.beats[c.b]) {
+    const bb = g.beats[c.b], w = bb.w / (c.d || bb.d);
+    ph.setAttribute('x', bb.x + c.p * w); ph.setAttribute('width', w);
+    ph.setAttribute('y', g.st - 46); ph.setAttribute('height', 140); ph.setAttribute('visibility', 'visible');
+  }
+  $$('#grid .now').forEach(e => e.classList.remove('now'));
+  if (c.m === sel) $$(`#grid .c[data-b="${c.b}"][data-p="${c.p}"]`).forEach(e => e.classList.add('now'));
+  $$('#tabs .tab').forEach((t, i) => t.classList.toggle('pl', i === c.m));
+}
+function unmark() {
+  cur = null;
+  const ph = $('#ph'); if (ph) ph.setAttribute('visibility', 'hidden');
+  $$('#grid .now').forEach(e => e.classList.remove('now'));
+  $$('#tabs .pl').forEach(e => e.classList.remove('pl'));
+}
+
+/* ---------- 격자 ---------- */
+function grid() {
+  const m = S.m[sel], c = tsi().c, opts = DIVS[c], cw = d => (d >= 8 ? '--cs' : '--cw');
+  let h = '<div class="row hd"><span class="lab">분할</span>' + m.b.map((bt, bi) =>
+    `<span class="bg" style="width:calc(${bt.d}*var(${cw(bt.d)}) + ${(bt.d - 1) * 3}px)"><select class="dv" data-b="${bi}" aria-label="${bi + 1}박 분할">${opts.map(o => `<option value="${o.d}"${o.d === bt.d ? ' selected' : ''}>${o.l}</option>`).join('')}</select></span>`).join('') + '</div>';
+  h += '<div class="row"><span class="lab"></span>' + m.b.map((bt, bi) =>
+    `<span class="bg${bt.d >= 8 ? ' sm' : ''}">${labels(bi, bt.d, c).map((t, p) => `<span class="k${p ? '' : ' b0'}">${t}</span>`).join('')}</span>`).join('') + '</div>';
+  INST.forEach((ins, r) => {
+    h += `<div class="row${ins.id === 'bd' ? ' v2' : ''}"><span class="lab">${ins.name}</span>` + m.b.map((bt, bi) =>
+      `<span class="bg${bt.d >= 8 ? ' sm' : ''}">${bt.n[ins.id].map((v, p) => `<button class="c" data-r="${r}" data-b="${bi}" data-p="${p}" data-v="${v & 3}" data-o="${v >> 2}" aria-label="${ins.name} ${bi + 1}박 ${p + 1}"></button>`).join('')}</span>`).join('') + '</div>';
+  });
+  $('#grid').innerHTML = h;
+  $('#lock').hidden = !m.mode;
+  $('#grid').classList.toggle('lk', !!m.mode);
+  if (cur) mark(cur);
+}
+
+function tabs() {
+  $('#tabs').innerHTML = S.m.map((m, i) => `<button class="tab${i === sel ? ' on' : ''}" data-m="${i}" aria-label="${i + 1}마디">${m.rs ? '|:' : ''}${i + 1}${m.mode === 'sim' ? ' %' : m.mode === 'sl' ? ' /' : ''}${m.re ? ':|' : ''}</button>`).join('');
+  const on = $('#tabs .on'), tb = $('#tabs');
+  if (on) { const l = on.offsetLeft - tb.offsetLeft; if (l < tb.scrollLeft || l + on.offsetWidth > tb.scrollLeft + tb.clientWidth) tb.scrollLeft = l - 8; }
+}
+
+const FEELF = '700 16px Archivo,"Noto Sans KR",sans-serif';
+function fw() { const e = $('#feel'); e.style.width = Math.ceil(tw(e.value || e.placeholder, FEELF) + 8) + 'px'; }
+function grow() { const t = $('#memo'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+
+function ui() {
+  const on = player.playing, ic = on ? '<rect x="2" y="2" width="10" height="10"/>' : '<path d="M2 1l11 6-11 6z"/>';
+  $('#play svg').innerHTML = ic; $('#fab svg').innerHTML = ic;
+  $('#play span').textContent = on ? '정지' : '재생';
+  $('#fab').setAttribute('aria-label', on ? '정지' : '재생');
+  $('#bpm').value = S.bpm;
+  $('#loop').setAttribute('aria-pressed', !!S.loop);
+  $('#met').setAttribute('aria-pressed', !!S.metro);
+  $('#rng').value = S.range; $('#ts').value = S.ts;
+  $$('#tools button').forEach(b => b.classList.toggle('on', +b.dataset.t === dyn));
+  $$('#orns button').forEach(b => b.classList.toggle('on', +b.dataset.o === orn));
+  const m = S.m[sel];
+  $('#rs').setAttribute('aria-pressed', !!m.rs); $('#re').setAttribute('aria-pressed', !!m.re);
+  $('#rc').value = m.rc; $('#rcl').hidden = !m.re;
+  $('#alld').innerHTML = '<option value="">마디 전체…</option>' + DIVS[tsi().c].map(o => `<option value="${o.d}">${o.l}</option>`).join('');
+  $('#pre').innerHTML = '<option value="">넣기…</option>' + PRE.filter(p => p.c === tsi().c).map(p => `<option>${p.k}</option>`).join('');
+  const fa = document.activeElement;
+  [['#ttl', 'title'], ['#art', 'artist'], ['#feel', 'feel'], ['#memo', 'memo']].forEach(([q, k]) => { if (fa !== $(q)) $(q).value = S[k] || ''; });
+  grow(); fw();
+  $('#a-cb').innerHTML = m.b.map((_, i) => `<option value="${i}">${i + 1}박</option>`).join('');
+  if (fa !== $('#a-sec')) $('#a-sec').value = m.sec;
+  if (fa !== $('#a-cue')) $('#a-cue').value = m.cue;
+  $('#a-cb').value = m.cb; $('#a-dyn').value = m.dyn; $('#a-hp').value = m.hp; $('#a-nav').value = m.nav; $('#a-mode').value = m.mode;
+  $('#annh').textContent = `${sel + 1}마디 메모 · 기호`;
+  $('#tempo').innerHTML = `${noteIcon(tsi().c)} = ${S.bpm}`;
+  $('#tsl').textContent = `${S.ts} · ${S.m.length}마디`;
+}
+
+function refresh() { sel = Math.max(0, Math.min(sel, S.m.length - 1)); draw(); grid(); tabs(); ui(); save(); }
+
+/* ---------- 재생·템포 ---------- */
+$('#play').addEventListener('click', player.toggle);
+$('#fab').addEventListener('click', player.toggle);
+const setBpm = v => { S.bpm = Math.min(240, Math.max(30, Math.round(v) || S.bpm)); ui(); save(); };
+$('#bm').addEventListener('click', () => setBpm(S.bpm - 2));
+$('#bp').addEventListener('click', () => setBpm(S.bpm + 2));
+$('#bpm').addEventListener('change', e => setBpm(+e.target.value));
+// 탭 템포: 최근 탭 간격 평균, 2초 넘게 쉬면 새로 셈
+let taps = [];
+function tap() {
+  const now = performance.now();
+  if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
+  taps.push(now); taps = taps.slice(-8);
+  if (taps.length < 3) { toast(`탭 템포 — ${4 - taps.length}번 더 두드리세요`); return; }
+  const gap = (taps[taps.length - 1] - taps[0]) / (taps.length - 1);
+  setBpm(60000 / gap);
+  toast(`탭 템포 ${S.bpm} BPM`);
+}
+$('#tap').addEventListener('click', tap);
+$('#loop').addEventListener('click', () => { S.loop = !S.loop; ui(); save(); });
+$('#met').addEventListener('click', () => { S.metro = !S.metro; ui(); save(); });
+$('#rng').addEventListener('change', e => { S.range = e.target.value; save(); });
+$('#un').addEventListener('click', undo);
+$('#re2').addEventListener('click', redo);
+
+/* ---------- 글자 입력 (제목·메모 등): 입력 중엔 바로 반영, 다 쓰면 되돌리기 1칸 ---------- */
+let pre = null;
+function txt(q, set, redraw) {
+  const e = $(q);
+  e.addEventListener('focus', () => { pre = JSON.stringify(S); });
+  e.addEventListener('input', () => { set(e.value); if (redraw) { draw(); tabs(); } if (q === '#memo') grow(); if (q === '#feel') fw(); save(); });
+  e.addEventListener('change', () => { if (pre && pre !== JSON.stringify(S)) { U.push(pre); if (U.length > 100) U.shift(); R = []; } pre = JSON.stringify(S); });
+}
+txt('#ttl', v => { S.title = v; });
+txt('#art', v => { S.artist = v; });
+txt('#feel', v => { S.feel = v; });
+txt('#memo', v => { S.memo = v; });
+txt('#a-sec', v => { S.m[sel].sec = v.slice(0, 24); }, 1);
+txt('#a-cue', v => { S.m[sel].cue = v.slice(0, 40); }, 1);
+[['#a-cb', 'cb', 1], ['#a-dyn', 'dyn'], ['#a-hp', 'hp'], ['#a-nav', 'nav'], ['#a-mode', 'mode']].forEach(([q, k, num]) =>
+  $(q).addEventListener('change', e => { snap(); S.m[sel][k] = num ? +e.target.value : e.target.value; refresh(); }));
+$('#unlock').addEventListener('click', () => { snap(); S.m[sel].mode = ''; refresh(); });
+$('#a-nav').innerHTML = NAV.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+$('#a-dyn').innerHTML = DYN.map(v => `<option value="${v}">${v || '없음'}</option>`).join('');
+
+/* ---------- 편집 ---------- */
+$('#tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { dyn = +b.dataset.t; ui(); } });
+$('#orns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { orn = +b.dataset.o; ui(); } });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) { sel = +b.dataset.m; refresh(); } });
+$('#score').addEventListener('click', e => { const h = e.target.closest('.hit'); if (h) { sel = +h.dataset.m; refresh(); } });
+$('#grid').addEventListener('click', e => {
+  const c = e.target.closest('.c');
+  if (!c) return;
+  const ins = INST[+c.dataset.r], b = +c.dataset.b, p = +c.dataset.p, arr = S.m[sel].b[b].n;
+  snap();
+  const want = dyn | ((ins.v === 1 ? orn : 0) << 2), nv = arr[ins.id][p] === want ? 0 : want;
+  arr[ins.id][p] = nv;
+  if (nv && ins.id === 'hh') arr.ho[p] = 0;
+  if (nv && ins.id === 'ho') arr.hh[p] = 0;
+  if (nv && !player.playing) player.preview(ins.id, nv);
+  refresh();
+});
+$('#grid').addEventListener('change', e => {
+  const s = e.target.closest('.dv');
+  if (!s) return;
+  snap();
+  const m = S.m[sel], b = +s.dataset.b, r = convert(m.b[b], +s.value);
+  m.b[b] = r.b; refresh();
+  if (r.moved) toast(`노트 ${r.moved}개가 가장 가까운 칸으로 옮겨졌어요`);
+});
+$('#alld').addEventListener('change', e => {
+  const d = +e.target.value;
+  if (!d) return;
+  snap();
+  let mv = 0;
+  const m = S.m[sel];
+  m.b = m.b.map(bt => { const r = convert(bt, d); mv += r.moved; return r.b; });
+  refresh();
+  if (mv) toast(`노트 ${mv}개가 가장 가까운 칸으로 옮겨졌어요`);
+});
+$('#add').addEventListener('click', () => { snap(); S.m.splice(sel + 1, 0, blankMeasure(S.ts)); sel++; refresh(); });
+$('#dup').addEventListener('click', () => { snap(); S.m.splice(sel + 1, 0, JSON.parse(JSON.stringify(S.m[sel]))); sel++; refresh(); toast(`${sel}마디를 복제했어요`); });
+$('#clr').addEventListener('click', () => { snap(); S.m[sel].b = blankMeasure(S.ts).b; S.m[sel].mode = ''; refresh(); });
+$('#del').addEventListener('click', () => {
+  snap();
+  if (S.m.length > 1) { S.m.splice(sel, 1); sel = Math.max(0, sel - 1); } else S.m[0] = blankMeasure(S.ts);
+  refresh(); toast('삭제했어요 — 되돌리기로 복구할 수 있어요');
+});
+$('#rs').addEventListener('click', () => { snap(); S.m[sel].rs = S.m[sel].rs ? 0 : 1; refresh(); });
+$('#re').addEventListener('click', () => { snap(); S.m[sel].re = S.m[sel].re ? 0 : 1; refresh(); });
+$('#rc').addEventListener('change', e => { snap(); S.m[sel].rc = +e.target.value; refresh(); });
+$('#pre').addEventListener('change', e => {
+  const P = preK(e.target.value);
+  if (!P) return;
+  snap(); S.m[sel] = fromPre(P, S.ts, S.m[sel]); refresh();
+  toast(`${sel + 1}마디에 '${P.k}' 패턴을 넣었어요`);
+});
+$('#ts').addEventListener('change', e => {
+  if (player.playing) player.stop();
+  snap();
+  const r = changeTs(S, e.target.value);
+  refresh();
+  if (r.moved || r.lost) toast(`박자를 바꾸면서 노트 ${r.moved}개가 옮겨지고 ${r.lost}개가 빠졌어요 — 되돌리기 가능`);
+});
+$('#png').addEventListener('click', () => savePng(S));
+
+/* ---------- 곡 목록 ---------- */
+const ago = t => {
+  const s = (Date.now() - t) / 1000;
+  if (s < 60) return '방금';
+  if (s < 3600) return `${Math.floor(s / 60)}분 전`;
+  if (s < 86400) return `${Math.floor(s / 3600)}시간 전`;
+  const d = new Date(t);
+  return `${d.getMonth() + 1}월 ${d.getDate()}일`;
+};
+let armed = null; // 삭제 두 번 눌러 확인
+function libList() {
+  $('#lul').innerHTML = sorted(lib).map(x => `<li class="${x.id === S.id ? 'on' : ''}">
+    <button class="lo" data-id="${esc(x.id)}"><b>${esc(x.title || '제목 없음')}</b><span>${esc(x.ts)} · ${x.n}마디 · ${ago(x.t)}</span></button>
+    <button class="lx${armed === x.id ? ' arm' : ''}" data-x="${esc(x.id)}" aria-label="삭제">${armed === x.id ? '정말 삭제' : '삭제'}</button></li>`).join('');
+  $('#lcount').textContent = `${lib.list.length}곡`;
+}
+function libOpen() { armed = null; libList(); $('#lib').hidden = false; }
+const libClose = () => { $('#lib').hidden = true; };
+$('#libb').addEventListener('click', libOpen);
+$('#lclose').addEventListener('click', libClose);
+$('#lib').addEventListener('click', e => { if (e.target.id === 'lib') libClose(); });
+$('#lul').addEventListener('click', e => {
+  const o = e.target.closest('.lo'), x = e.target.closest('.lx');
+  if (o) { const s = readSong(o.dataset.id); if (s) { openSong(s); libClose(); } else toast('이 곡을 읽지 못했어요'); return; }
+  if (x) {
+    const id = x.dataset.x;
+    if (armed !== id) { armed = id; libList(); return; }
+    removeSong(lib, id); armed = null;
+    if (id === S.id) { const nx = lib.list.length ? readSong(sorted(lib)[0].id) : null; openSong(nx || Object.assign(newSong(S.bpm), { id: uid() })); }
+    libList(); toast('곡을 삭제했어요');
+  }
+});
+$('#lnew').addEventListener('click', () => { openSong(Object.assign(newSong(S.bpm), { id: uid() })); libClose(); toast('새 악보를 만들었어요'); });
+$('#ldup').addEventListener('click', () => { const c = JSON.parse(JSON.stringify(S)); c.id = uid(); c.title = (S.title || '제목 없음') + ' 사본'; openSong(c); libClose(); toast('지금 악보를 복제했어요'); });
+$('#lbak').addEventListener('click', () => {
+  const d = new Date(), tag = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  saveFile(`drum-chart-backup-${tag}.json`, JSON.stringify({ app: 'drum-chart', v: 1, songs: allSongs(lib) }));
+});
+$('#lres').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const o = JSON.parse(await f.text()), arr = Array.isArray(o.songs) ? o.songs : [o];
+    let n = 0;
+    arr.forEach(s => { try { const x = fix(s); x.id = uid(); writeSong(lib, x); n++; } catch (err) { /* 건너뜀 */ } });
+    libList(); toast(n ? `${n}곡을 가져왔어요` : '가져올 곡이 없어요');
+  } catch (err) { toast('파일을 읽을 수 없어요'); }
+});
+
+/* ---------- 공유 코드 ---------- */
+let dmode = '';
+function dlg(mode) {
+  dmode = mode;
+  const t = $('#dt');
+  $('#dlg').hidden = false;
+  if (mode === 'copy') {
+    $('#dh').textContent = '공유 코드';
+    $('#dp').textContent = '이 코드를 다른 기기의 "코드 불러오기"에 붙여 넣으면 같은 악보가 새 곡으로 열려요.';
+    const { id, ...rest } = S;
+    t.value = btoa(unescape(encodeURIComponent(JSON.stringify(rest)))); t.readOnly = true;
+    $('#dok').textContent = '복사'; t.select();
+  } else {
+    $('#dh').textContent = '코드 불러오기';
+    $('#dp').textContent = '공유 코드를 붙여 넣으면 곡 목록에 새 곡으로 추가돼요. 지금 악보는 그대로 남아요.';
+    t.value = ''; t.readOnly = false; $('#dok').textContent = '불러오기'; t.focus();
+  }
+}
+$('#cp').addEventListener('click', () => dlg('copy'));
+$('#ld').addEventListener('click', () => dlg('load'));
+$('#dx').addEventListener('click', () => { $('#dlg').hidden = true; });
+$('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg') $('#dlg').hidden = true; });
+$('#dok').addEventListener('click', () => {
+  const t = $('#dt');
+  if (dmode === 'copy') {
+    navigator.clipboard.writeText(t.value).then(() => { toast('복사했어요'); $('#dlg').hidden = true; }, () => { t.select(); toast('자동 복사가 막혀 있어요. 선택된 코드를 직접 복사하세요'); });
+    return;
+  }
+  try {
+    const o = fix(JSON.parse(decodeURIComponent(escape(atob(t.value.trim())))));
+    o.id = uid(); openSong(o); $('#dlg').hidden = true; toast('새 곡으로 불러왔어요');
+  } catch (err) { toast('코드를 읽을 수 없어요'); }
+});
+$('#nw').addEventListener('click', () => $('#lnew').click());
+
+/* ---------- 키보드 (PC) ---------- */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { $('#dlg').hidden = true; libClose(); }
+  if (e.target.closest('input,textarea,select') || !$('#dlg').hidden || !$('#lib').hidden) return;
+  if (e.code === 'Space') { e.preventDefault(); player.toggle(); }
+  else if (e.key === 'ArrowRight') { sel = Math.min(S.m.length - 1, sel + 1); refresh(); }
+  else if (e.key === 'ArrowLeft') { sel = Math.max(0, sel - 1); refresh(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+  else if (!e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 't') tap();
+});
+
+/* ---------- 시작 ---------- */
+initVideo('drumscore-v1-yt');
+let lastW = 0;
+const ro = new ResizeObserver(() => { const w = $('#score').clientWidth; if (w !== lastW) { lastW = w; draw(); } });
+ro.observe($('#score'));
+refresh();
+try { document.fonts.ready.then(() => { draw(); fw(); grow(); }); } catch (e) { /* 폰트 API 없음 */ }

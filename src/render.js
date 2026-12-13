@@ -1,0 +1,226 @@
+// 악보 그리기: 곡 데이터 → SVG 문자열 (드럼 기보법: 손은 기둥 위, 발은 기둥 아래)
+
+import { INST, TS, NAVT } from './data.js';
+import { chunks, noteValue, isTuplet } from './notation.js';
+import { esc } from './dom.js';
+
+export const AF = '"Nanum Pen Script",cursive';
+export const SECF = '700 15px Archivo,"Noto Sans KR",sans-serif';
+export const DYF = 'italic 700 18px Georgia,"Times New Roman",serif';
+
+let mctx;
+/** 글자 폭(px) — 섹션 박스 크기 등에 사용 */
+export const tw = (t, f) => {
+  mctx = mctx || document.createElement('canvas').getContext('2d');
+  mctx.font = f;
+  return mctx.measureText(t).width;
+};
+
+export const SVGCSS = `.sc .sl{stroke:#111;stroke-width:1}.sc .bl{stroke:#111;stroke-width:1.3}.sc .stem{stroke:#111;stroke-width:1.3}
+.sc .xh{stroke:#111;stroke-width:1.8;stroke-linecap:round}.sc .ln{fill:none;stroke:#111}.sc .rq{fill:none;stroke:#111;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.sc .rs{fill:none;stroke:#111;stroke-width:1.6}.sc .acc{fill:none;stroke:#111;stroke-width:1.5}.sc .ring{fill:none;stroke:#111;stroke-width:1.3}
+.sc .gs{stroke:#111;stroke-width:1;fill:none}.sc .bz{fill:none;stroke:#111;stroke-width:1.4}.sc .tp{fill:none;stroke:#111;stroke-width:1}
+.sc .gp{font:15px Georgia,serif;text-anchor:middle}.sc .ts{font:700 22px Archivo,Arial,sans-serif;text-anchor:middle}
+.sc .tn{font:italic 700 11px Georgia,serif;text-anchor:middle}.sc .mn{font:11px Archivo,Arial,sans-serif;fill:#999}.sc .rc{font:700 12px Archivo,Arial,sans-serif}
+.sc .selr{fill:rgba(226,54,30,.07);stroke:rgba(226,54,30,.35)}.sc #ph{fill:rgba(226,54,30,.2)}.sc .hit{fill:transparent;cursor:pointer}`;
+
+export const noteIcon = c => `<svg width="${c ? 14 : 9}" height="16" viewBox="0 0 ${c ? 14 : 9} 16" style="vertical-align:-2px;fill:currentColor"><ellipse cx="4" cy="13" rx="3.8" ry="2.7" transform="rotate(-20 4 13)"/><rect x="6.6" y="0" width="1.3" height="13"/>${c ? '<circle cx="11.5" cy="13" r="1.5"/>' : ''}</svg>`;
+
+/* ---------- 기호 조각 ---------- */
+function head(n, x) {
+  const y = n.y;
+  let o = '';
+  if (n.i.pos <= -2) o += `<line x1="${x - 9}" x2="${x + 9}" y1="${y}" y2="${y}" class="sl"/>`;
+  o += n.i.x
+    ? `<path d="M${x - 4.5} ${y - 4.5}L${x + 4.5} ${y + 4.5}M${x + 4.5} ${y - 4.5}L${x - 4.5} ${y + 4.5}" class="xh"/>`
+    : `<ellipse cx="${x}" cy="${y}" rx="5.6" ry="4" transform="rotate(-20 ${x} ${y})"/>`;
+  if (n.dyn === 3) o += `<text x="${x - 11}" y="${y + 5}" class="gp">(</text><text x="${x + 11}" y="${y + 5}" class="gp">)</text>`;
+  if (n.orn === 1 || n.orn === 2) o += grace(x - (n.dyn === 3 ? 6 : 0), y, n.orn);
+  return o;
+}
+const gh = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="3.3" ry="2.4" transform="rotate(-20 ${x} ${y})"/><line x1="${x + 3}" x2="${x + 3}" y1="${y}" y2="${y - 16}" class="gs"/>`;
+function grace(x, y, o) {
+  if (o === 1) {
+    const g = x - 13;
+    return gh(g, y) + `<path d="M${g + 3} ${y - 16}c.6 4 5 5 3.6 10" class="gs"/><line x1="${g - 2}" y1="${y - 4}" x2="${g + 8}" y2="${y - 13}" class="gs"/>`;
+  }
+  const a = x - 20, b = x - 12;
+  return gh(a, y) + gh(b, y) + `<path d="M${a + 3} ${y - 16}H${b + 3}V${y - 14.3}H${a + 3}ZM${a + 3} ${y - 12.3}H${b + 3}V${y - 10.6}H${a + 3}Z"/>`;
+}
+function rest(bm, dots, x, c) {
+  let o = '';
+  if (bm === 0) {
+    o = `<path d="M${x - 2} ${c - 15}L${x + 4} ${c - 7}L${x - 1} ${c - 1}L${x + 4} ${c + 5}C${x - 2} ${c + 2} ${x - 4} ${c + 8} ${x + 1} ${c + 12}" class="rq"/>`;
+    if (dots) o += `<circle cx="${x + 9}" cy="${c - 2}" r="1.7"/>`;
+    return o;
+  }
+  const sl = 0.35;
+  for (let k = 0; k < bm; k++) {
+    const yk = c - 7 + k * 7, sx = x + 4 - k * 7 * sl;
+    o += `<circle cx="${sx - 7}" cy="${yk + 2}" r="2.5"/><path d="M${sx - 7} ${yk + 4}Q${sx - 4} ${yk + 5} ${sx} ${yk}" class="rs"/>`;
+  }
+  const ye = c - 7 + bm * 7 + 7;
+  o += `<path d="M${x + 4} ${c - 7}L${x + 4 - (ye - c + 7) * sl} ${ye}" class="rs"/>`;
+  if (dots) o += `<circle cx="${x + 10}" cy="${c - 5}" r="1.7"/>`;
+  return o;
+}
+function flag(x, y, up) {
+  const s = up ? 1 : -1;
+  return `<path d="M${x} ${y}C${x + 1} ${y + 7 * s} ${x + 10} ${y + 9 * s} ${x + 7} ${y + 19 * s}C${x + 8} ${y + 12 * s} ${x + 3} ${y + 9 * s} ${x} ${y + 8 * s}Z"/>`;
+}
+function beam(x1, x2, y, up) {
+  const a = up ? y : y - 4.5;
+  return `<path d="M${x1} ${a}H${x2}V${a + 4.5}H${x1}Z"/>`;
+}
+export const coda = (x, y) => `<circle cx="${x}" cy="${y}" r="6.5" class="ln" stroke-width="1.6"/><line x1="${x - 10}" x2="${x + 10}" y1="${y}" y2="${y}" class="ln" stroke-width="1.4"/><line x1="${x}" x2="${x}" y1="${y - 10}" y2="${y + 10}" class="ln" stroke-width="1.4"/>`;
+
+/** 한 박 안의 한 성부(1 손, 2 발) */
+function beat(m, bi, v, g, st, c, v1has) {
+  const bt = m.b[bi], d = bt.d, tup = isTuplet(d, c), up = v === 1, X = p => g.xOf(bi, p), it = [];
+  const pr = (p, len) => { const q = noteValue(len, d, c); it.push({ r: 1, p, len, beams: q.beams, dots: q.dots }); };
+  const rc = (p, len) => { for (const L of chunks(len)) { pr(p, L); p += L; } };
+  const ev = [];
+  for (let p = 0; p < d; p++) {
+    const ns = INST.filter(i => i.v === v && bt.n[i.id][p]).map(i => { const x = bt.n[i.id][p]; return { i, dyn: x & 3, orn: x >> 2, y: st + i.pos * 5 }; });
+    if (ns.length) ev.push({ p, ns });
+  }
+  if (!ev.length) { if (up) { if (tup) pr(0, d); else rc(0, d); } }
+  else {
+    if (up && ev[0].p) rc(0, ev[0].p);
+    ev.forEach((e, k) => {
+      const gp = (k + 1 < ev.length ? ev[k + 1].p : d) - e.p, ch = tup && gp === d ? [d] : chunks(gp), q = noteValue(ch[0], d, c);
+      it.push({ n: 1, p: e.p, ns: e.ns, beams: q.beams, dots: q.dots });
+      let p = e.p + ch[0];
+      for (const L of ch.slice(1)) { if (up) pr(p, L); p += L; }
+    });
+  }
+  let o = '';
+  it.filter(x => x.r).forEach(r => { o += rest(r.beams, r.dots, X(r.p + (r.len - 1) / 2), st + 20); });
+  const nt = it.filter(x => x.n);
+  if (!nt.length) return o;
+  const ys = nt.flatMap(e => e.ns.map(n => n.y)), mb = Math.max(...nt.map(e => e.beams)), ext = Math.max(0, mb - 2) * 7.5, off = up ? 5 : -5;
+  const by = up ? Math.min(...ys, st + 10) - 30 - ext : Math.max(...ys, st + 30) + 30 + ext;
+  let stack = 0;
+  nt.forEach(e => {
+    const x = X(e.p), sx = x + off;
+    e.ns.forEach(n => { o += head(n, x); });
+    const yh = up ? Math.max(...e.ns.map(n => n.y)) : Math.min(...e.ns.map(n => n.y));
+    o += `<line x1="${sx}" x2="${sx}" y1="${yh}" y2="${by}" class="stem"/>`;
+    if (e.dots) e.ns.forEach(n => { o += `<circle cx="${x + 10}" cy="${n.y - (n.i.pos % 2 === 0 ? 2.5 : 0)}" r="1.7"/>`; });
+    if (e.ns.some(n => n.orn === 3)) { const my = (yh + by) / 2 + (up ? 4 : -4); o += `<path d="M${sx - 3.5} ${my - 3}H${sx + 3.5}L${sx - 3.5} ${my + 3}H${sx + 3.5}" class="bz"/>`; }
+    let my = up ? by - 9 : by + 9, s = 0;
+    if (e.ns.some(n => n.i.open)) { o += `<circle cx="${x}" cy="${my}" r="3.2" class="ring"/>`; my += up ? -10 : 10; s++; }
+    if (e.ns.some(n => n.dyn === 2)) { o += `<path d="M${x - 5} ${my - 3}L${x + 5} ${my}L${x - 5} ${my + 3}" class="acc"/>`; s++; }
+    stack = Math.max(stack, s);
+  });
+  let seg = [];
+  const flush = () => {
+    if (seg.length === 1) { const e = seg[0], sx = X(e.p) + off; for (let k = 0; k < e.beams; k++) o += flag(sx, by + (up ? 7 : -7) * k, up); }
+    else if (seg.length > 1) {
+      const sxs = seg.map(e => X(e.p) + off);
+      for (let L = 1; L <= mb; L++) {
+        const y = by + (up ? 1 : -1) * (L - 1) * 7.5;
+        seg.forEach((e, k) => {
+          if (e.beams < L) return;
+          const nx = seg[k + 1], pv = seg[k - 1];
+          if (nx && nx.beams >= L) o += beam(sxs[k], sxs[k + 1], y, up);
+          else if (!(pv && pv.beams >= L)) { const w = Math.min(8, (g.beats[bi].w / d) * 0.7); o += nx ? beam(sxs[k], sxs[k] + w, y, up) : beam(sxs[k] - w, sxs[k], y, up); }
+        });
+      }
+    }
+    seg = [];
+  };
+  it.forEach(x => { if (x.n && x.beams >= 1) seg.push(x); else flush(); });
+  flush();
+  if (tup && (up || !v1has) && !(nt.length === 1 && nt[0].beams === 0 && nt[0].p === 0)) {
+    const x1 = X(0) - 4, x2 = X(d - 1) + 4 + off, xm = (x1 + x2) / 2, ty = up ? by - 8 - stack * 10 : by + 16 + stack * 10, yl = ty - 4, h = up ? 4 : -4;
+    o += `<path d="M${x1} ${yl + h}V${yl}H${xm - 6}M${xm + 6} ${yl}H${x2}V${yl + h}" class="tp"/><text x="${xm}" y="${ty}" class="tn">${d}</text>`;
+  }
+  return o;
+}
+
+const bW = (d, c) => { const w = d <= 4 ? 1 : Math.pow(d / 4, 0.8); return c ? Math.max(1.25, w) : w; };
+const mW = (m, c) => m.b.reduce((a, b) => a + bW(b.d, c), 0) + 0.4 + (m.rs ? 0.25 : 0) + (m.re ? 0.25 : 0);
+
+/**
+ * 곡 전체를 줄 단위로 배치해 그림.
+ * opt.sel: 강조할 마디, opt.exp: 이미지 저장용(글자는 T로 따로 돌려줘 캔버스에서 웹폰트로 찍음)
+ * 반환: { H 높이, G 마디별 좌표, T 글자 목록, inner SVG 내용 }
+ */
+export function score(song, W, opt = {}) {
+  const n = song.m.length, c = TS[song.ts].c, [tn, td] = song.ts.split('/'), Uw = W < 560 ? 72 : 64, rows = [], T = [];
+  const tx = (x, y, t, font, an) => {
+    if (opt.exp) { T.push({ x, y, t, font, an }); return ''; }
+    return `<text x="${x}" y="${y}" text-anchor="${an || 'start'}" style="font:${font.replace(/"/g, "'")}">${esc(t)}</text>`;
+  };
+  let i = 0;
+  while (i < n) {
+    const lead = rows.length ? 30 : 58, av = W - lead - 4, ms = [];
+    let sum = 0;
+    while (i < n) { const w = mW(song.m[i], c); if (ms.length && (sum + w) * Uw > av) break; ms.push({ mi: i, w }); sum += w; i++; }
+    const sc = i >= n && sum * Uw < av * 0.6 ? Uw * 1.2 : av / sum;
+    let x = lead;
+    ms.forEach(q => { q.x = x; q.w *= sc; x += q.w; });
+    rows.push({ lead, ms, end: x });
+  }
+  let y0 = 0;
+  rows.forEach(r => {
+    const ms = r.ms.map(q => song.m[q.mi]);
+    r.up = ms.some(m => m.sec || m.cue || m.nav);
+    r.dn = ms.some(m => m.dyn || m.hp);
+    r.top = y0; r.st = y0 + 62 + (r.up ? 30 : 0); r.h = r.st - y0 + (r.dn ? 130 : 112);
+    y0 += r.h;
+  });
+  let bg = '', fg = '';
+  const G = [];
+  rows.forEach((r, ri) => {
+    const top = r.top, st = r.st, rh = r.h, ay = top + 26;
+    for (let k = 0; k < 5; k++) fg += `<line x1="4" x2="${r.end}" y1="${st + k * 10}" y2="${st + k * 10}" class="sl"/>`;
+    fg += `<rect x="10" y="${st + 10}" width="4" height="20"/><rect x="18" y="${st + 10}" width="4" height="20"/>`;
+    if (!ri) fg += `<text x="42" y="${st + 19}" class="ts">${tn}</text><text x="42" y="${st + 39}" class="ts">${td}</text>`;
+    r.ms.forEach(q => {
+      const m = song.m[q.mi], mx = q.x, mw = q.w, L = mx + 9 + (m.rs ? 14 : 0), Rr = mx + mw - 6 - (m.re ? 14 : 0), tot = m.b.reduce((a, b) => a + bW(b.d, c), 0);
+      let bx = L;
+      const beats = m.b.map(b => { const w = (Rr - L) * bW(b.d, c) / tot, o = { x: bx, w, d: b.d }; bx += w; return o; });
+      const g = { top, st, rh, mx, mw, beats, xOf: (b, p) => beats[b].x + (p + 0.5) * beats[b].w / beats[b].d };
+      G[q.mi] = g;
+      if (!opt.exp && q.mi === opt.sel) bg += `<rect x="${mx + 1}" y="${top + 4}" width="${mw - 2}" height="${rh - 8}" rx="8" class="selr"/>`;
+      fg += `<text x="${mx + 3 + (m.rs ? 14 : 0)}" y="${st - 6}" class="mn">${q.mi + 1}</text>`;
+      if (m.rs) fg += `<rect x="${mx + 1}" y="${st}" width="3.5" height="40"/><line x1="${mx + 7}" x2="${mx + 7}" y1="${st}" y2="${st + 40}" class="bl"/><circle cx="${mx + 12}" cy="${st + 15}" r="2"/><circle cx="${mx + 12}" cy="${st + 25}" r="2"/>`;
+      const e = mx + mw;
+      if (m.re) {
+        fg += `<circle cx="${e - 12}" cy="${st + 15}" r="2"/><circle cx="${e - 12}" cy="${st + 25}" r="2"/><line x1="${e - 7}" x2="${e - 7}" y1="${st}" y2="${st + 40}" class="bl"/><rect x="${e - 4}" y="${st}" width="3.5" height="40"/>`;
+        if (m.rc > 2) fg += `<text x="${e - 4}" y="${st - 8}" class="rc" text-anchor="end">×${m.rc}</text>`;
+      } else fg += q.mi === n - 1
+        ? `<line x1="${e - 7}" x2="${e - 7}" y1="${st}" y2="${st + 40}" class="bl"/><rect x="${e - 4}" y="${st}" width="3.5" height="40"/>`
+        : `<line x1="${e}" x2="${e}" y1="${st}" y2="${st + 40}" class="bl"/>`;
+      // 위쪽 표기: 세뇨·코다, 섹션 박스, 손글씨 메모, 진행 기호
+      let ax = mx + 4;
+      if (m.nav === 'segno') { fg += `<text x="${ax + 8}" y="${ay + 2}" text-anchor="middle" style="font:italic 700 24px Georgia,serif">S</text><line x1="${ax + 1}" y1="${ay - 1}" x2="${ax + 15}" y2="${ay - 17}" class="ln" stroke-width="1.6"/><circle cx="${ax + 2}" cy="${ay - 10}" r="1.8"/><circle cx="${ax + 14}" cy="${ay - 6}" r="1.8"/>`; ax += 24; }
+      if (m.nav === 'coda') { fg += coda(ax + 9, ay - 7); ax += 24; }
+      if (m.sec) { const w = tw(m.sec, SECF) + 14; fg += `<rect x="${ax}" y="${ay - 17}" width="${w}" height="23" rx="2" class="ln" stroke-width="1.6"/>` + tx(ax + 7, ay, m.sec, SECF); ax += w + 8; }
+      if (m.cue) { const x2 = m.cb && beats[m.cb] ? Math.max(ax, beats[m.cb].x) : ax; fg += tx(x2, ay + 2, m.cue, '24px ' + AF); }
+      if (NAVT[m.nav]) {
+        if (m.nav === 'tocoda') fg += coda(e - 12, ay - 7) + tx(e - 25, ay + 2, NAVT[m.nav], '24px ' + AF, 'end');
+        else fg += tx(e - 6, ay + 2, NAVT[m.nav], '24px ' + AF, 'end');
+      }
+      // 아래쪽 표기: 셈여림, 헤어핀
+      const dy = st + 104;
+      let hx = mx + 10;
+      if (m.dyn) { fg += tx(mx + 10, dy, m.dyn, DYF); hx += tw(m.dyn, DYF) + 8; }
+      if (m.hp) {
+        const x2 = e - 10, y = dy - 5;
+        fg += m.hp === '<' ? `<path d="M${x2} ${y - 6}L${hx} ${y}L${x2} ${y + 6}" class="ln" stroke-width="1.3"/>` : `<path d="M${hx} ${y - 6}L${x2} ${y}L${hx} ${y + 6}" class="ln" stroke-width="1.3"/>`;
+      }
+      // 내용
+      if (m.mode === 'sim') { const cx = (L + Rr) / 2, cy = st + 20; fg += `<path d="M${cx - 10} ${cy + 10}L${cx + 6} ${cy - 10}L${cx + 11} ${cy - 10}L${cx - 5} ${cy + 10}Z"/><circle cx="${cx - 6}" cy="${cy - 6}" r="3"/><circle cx="${cx + 7}" cy="${cy + 6}" r="3"/>`; }
+      else if (m.mode === 'sl') beats.forEach(bt => { const x = bt.x + bt.w / 2, y = st + 20; fg += `<path d="M${x - 7} ${y + 7}L${x + 3} ${y - 7}L${x + 7} ${y - 7}L${x - 3} ${y + 7}Z"/>`; });
+      else for (let b = 0; b < m.b.length; b++) {
+        const v1 = INST.some(i => i.v === 1 && m.b[b].n[i.id].some(Boolean));
+        fg += beat(m, b, 1, g, st, c) + beat(m, b, 2, g, st, c, v1);
+      }
+      if (!opt.exp) fg += `<rect class="hit" data-m="${q.mi}" x="${mx}" y="${top}" width="${mw}" height="${rh}"/>`;
+    });
+  });
+  return { H: y0 + 6, G, T, inner: bg + (opt.exp ? '' : '<rect id="ph" visibility="hidden" rx="3"/>') + fg };
+}
