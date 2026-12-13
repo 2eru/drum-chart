@@ -10,12 +10,16 @@ import { initVideo } from './video.js';
 import { initRecorder } from './recorder.js';
 import { initDock } from './dock.js';
 import { initPip } from './pip.js';
+import { copyMeasures, pasteOver, pasteInsert, readClip } from './clip.js';
 import { $, $$, esc, toast } from './dom.js';
 
 /* ---------- 상태 ---------- */
 const lib = loadLib();
 let S = readSong(lib.cur) || readSong(lib.list[0].id);
 let sel = 0, dyn = 1, orn = 0, U = [], R = [], geo = [], cur = null;
+// 범위 선택: anc(시작점)가 있으면 anc~sel이 선택 범위, 없으면 sel 한 마디. 격자는 항상 sel을 보여 줌
+let anc = null;
+const range = () => (anc == null ? [sel, sel] : [Math.min(anc, sel), Math.max(anc, sel)]);
 const tsi = () => TS[S.ts];
 
 const player = createPlayer({
@@ -33,14 +37,14 @@ function redo() { if (!R.length) return; U.push(JSON.stringify(S)); S = JSON.par
 /** 다른 곡으로 바꿈 (되돌리기 기록은 곡마다 새로) */
 function openSong(song) {
   if (player.playing) player.stop();
-  S = song; sel = 0; U = []; R = []; cur = null;
+  S = song; sel = 0; anc = null; U = []; R = []; cur = null;
   setCurrent(lib, S.id);
   save(); refresh();
 }
 
 /* ---------- 악보 ---------- */
 function draw() {
-  const box = $('#score'), W = Math.max(280, box.clientWidth), r = score(S, W, { sel });
+  const box = $('#score'), W = Math.max(280, box.clientWidth), r = score(S, W, { sel, range: anc == null ? null : range() });
   geo = r.G;
   box.innerHTML = `<svg class="sc" width="${W}" height="${r.H}" viewBox="0 0 ${W} ${r.H}" role="img" aria-label="드럼 악보" fill="#111"><style>${SVGCSS}</style>${r.inner}</svg>`;
   if (cur) mark(cur);
@@ -50,7 +54,7 @@ function draw() {
 function mark(c, force) {
   cur = c;
   if ((force || $('#follow').checked) && c.m !== sel && S.m[c.m]) {
-    sel = c.m;
+    sel = c.m; anc = null;
     draw(); grid(); tabs(); ui(); reveal();
     return; // 위에서 다시 그리며 mark(cur)가 불림
   }
@@ -113,7 +117,7 @@ const gro = new ResizeObserver(() => fitGrid());
 gro.observe($('.ed>.gw'));
 
 function tabs() {
-  $('#tabs').innerHTML = S.m.map((m, i) => `<button class="tab${i === sel ? ' on' : ''}" data-m="${i}" aria-label="${i + 1}마디">${m.br ? '↵' : ''}${m.rs ? '|:' : ''}${i + 1}${m.mode === 'sim' ? ' %' : m.mode === 'sl' ? ' /' : ''}${m.re ? ':|' : ''}</button>`).join('');
+  $('#tabs').innerHTML = S.m.map((m, i) => `<button class="tab${i === sel ? ' on' : ''}${anc != null && i >= range()[0] && i <= range()[1] ? ' in' : ''}" data-m="${i}" aria-label="${i + 1}마디">${m.br ? '↵' : ''}${m.rs ? '|:' : ''}${i + 1}${m.mode === 'sim' ? ' %' : m.mode === 'sl' ? ' /' : ''}${m.re ? ':|' : ''}</button>`).join('');
   const on = $('#tabs .on'), tb = $('#tabs');
   if (on) { const l = on.offsetLeft - tb.offsetLeft; if (l < tb.scrollLeft || l + on.offsetWidth > tb.scrollLeft + tb.clientWidth) tb.scrollLeft = l - 8; }
 }
@@ -147,8 +151,9 @@ function ui() {
   if (fa !== $('#a-cue')) $('#a-cue').value = m.cue;
   $('#a-cb').value = m.cb; $('#a-dyn').value = m.dyn; $('#a-hp').value = m.hp; $('#a-nav').value = m.nav; $('#a-mode').value = m.mode;
   $('#annh').textContent = `${sel + 1}마디 메모 · 기호`;
+  $('#tsl').dataset.r = anc == null ? '' : `${range()[0] + 1}~${range()[1] + 1}마디 선택 · `;
   $('#tempo').innerHTML = `${noteIcon(tsi().c)} = ${S.bpm}`;
-  $('#tsl').textContent = `${S.ts} · ${S.m.length}마디`;
+  $('#tsl').textContent = `${$('#tsl').dataset.r || ''}${S.ts} · ${S.m.length}마디`;
 }
 
 /** PC 도크 화면에서 선택 마디가 악보 영역 밖이면 보이게 스크롤 (폰 화면은 페이지가 튀지 않게 건드리지 않음) */
@@ -163,6 +168,7 @@ function reveal() {
 
 function refresh() {
   sel = Math.max(0, Math.min(sel, S.m.length - 1));
+  if (anc != null && (anc >= S.m.length || anc === sel)) anc = null;
   draw(); grid(); tabs(); ui(); save();
   if (revealed !== sel) reveal();
 }
@@ -215,8 +221,14 @@ $('#a-dyn').innerHTML = DYN.map(v => `<option value="${v}">${v || '없음'}</opt
 /* ---------- 편집 ---------- */
 $('#tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { dyn = +b.dataset.t; ui(); } });
 $('#orns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { orn = +b.dataset.o; ui(); } });
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) { sel = +b.dataset.m; refresh(); } });
-$('#score').addEventListener('click', e => { const h = e.target.closest('.hit'); if (h) { sel = +h.dataset.m; refresh(); } });
+/** 마디 고르기. Shift를 누르고 고르면 범위로 넓힘 */
+function pick(i, extend) {
+  if (extend) { if (anc == null) anc = sel; } else anc = null;
+  sel = i;
+  refresh();
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) pick(+b.dataset.m, e.shiftKey); });
+$('#score').addEventListener('click', e => { const h = e.target.closest('.hit'); if (h) pick(+h.dataset.m, e.shiftKey); });
 $('#grid').addEventListener('click', e => {
   const c = e.target.closest('.c');
   if (!c) return;
@@ -247,14 +259,60 @@ $('#alld').addEventListener('change', e => {
   refresh();
   if (mv) toast(`노트 ${mv}개가 가장 가까운 칸으로 옮겨졌어요`);
 });
-$('#add').addEventListener('click', () => { snap(); S.m.splice(sel + 1, 0, blankMeasure(S.ts)); sel++; refresh(); });
-$('#dup').addEventListener('click', () => { snap(); S.m.splice(sel + 1, 0, JSON.parse(JSON.stringify(S.m[sel]))); sel++; refresh(); toast(`${sel}마디를 복제했어요`); });
-$('#clr').addEventListener('click', () => { snap(); S.m[sel].b = blankMeasure(S.ts).b; S.m[sel].mode = ''; refresh(); });
-$('#del').addEventListener('click', () => {
+$('#add').addEventListener('click', () => { snap(); S.m.splice(range()[1] + 1, 0, blankMeasure(S.ts)); sel = range()[1] + 1; anc = null; refresh(); });
+// 복제·비우기·삭제는 선택 범위 전체에
+$('#dup').addEventListener('click', () => {
+  const [a, b] = range(), n = b - a + 1;
+  snap(); pasteInsert(S, b, copyMeasures(S, a, b));
+  anc = b + 1; sel = b + n; refresh();
+  toast(n > 1 ? `${a + 1}~${b + 1}마디를 복제했어요` : `${a + 1}마디를 복제했어요`);
+});
+function clearRange() {
+  const [a, b] = range();
   snap();
-  if (S.m.length > 1) { S.m.splice(sel, 1); sel = Math.max(0, sel - 1); } else S.m[0] = blankMeasure(S.ts);
+  for (let i = a; i <= b; i++) { S.m[i].b = blankMeasure(S.ts).b; S.m[i].mode = ''; }
+  refresh();
+}
+$('#clr').addEventListener('click', clearRange);
+$('#del').addEventListener('click', () => {
+  const [a, b] = range();
+  snap();
+  if (b - a + 1 >= S.m.length) { S.m = [blankMeasure(S.ts)]; } else S.m.splice(a, b - a + 1);
+  sel = Math.max(0, a - 1); anc = null;
   refresh(); toast('삭제했어요 — 되돌리기로 복구할 수 있어요');
 });
+
+/* ---------- 복사·붙여넣기 (앱 안 클립보드, 다른 곡에서도 붙여넣기 가능) ---------- */
+const CK = 'drumchart-clip';
+let clip = null;
+try { clip = readClip(JSON.parse(localStorage.getItem(CK))); } catch (e) { clip = null; }
+function clipUi() { ['#pst', '#ins'].forEach(q => { $(q).disabled = !clip; }); $('#pst').title = clip ? `${clip.m.length}마디 (${clip.ts})` : '복사한 마디가 없어요'; }
+function doCopy(cut) {
+  const [a, b] = range();
+  clip = copyMeasures(S, a, b);
+  try { localStorage.setItem(CK, JSON.stringify(clip)); } catch (e) { /* 저장 불가: 이번 창에서만 */ }
+  clipUi();
+  if (cut) clearRange();
+  toast(`${b - a + 1}마디를 ${cut ? '잘라냈어요' : '복사했어요'}`);
+}
+function doPaste(insert) {
+  if (!clip) { toast('복사한 마디가 없어요'); return; }
+  const [a, b] = range();
+  snap();
+  const r = insert ? pasteInsert(S, b, clip) : pasteOver(S, a, clip);
+  const at = insert ? b + 1 : a;
+  sel = at; anc = r.n > 1 ? at + r.n - 1 : null;
+  refresh();
+  let msg = `${r.n}마디를 ${insert ? `${b + 1}마디 뒤에 끼워넣었어요` : `${a + 1}마디부터 붙여넣었어요`}`;
+  if (!insert && r.added) msg += ` (마디 ${r.added}개 추가)`;
+  if (r.moved || r.lost) msg += ` — 박자가 달라 노트 ${r.moved}개 옮김, ${r.lost}개 빠짐`;
+  toast(msg);
+}
+$('#cpy').addEventListener('click', () => doCopy(false));
+$('#cut').addEventListener('click', () => doCopy(true));
+$('#pst').addEventListener('click', () => doPaste(false));
+$('#ins').addEventListener('click', () => doPaste(true));
+clipUi();
 $('#rs').addEventListener('click', () => { snap(); S.m[sel].rs = S.m[sel].rs ? 0 : 1; refresh(); });
 $('#br').addEventListener('click', () => {
   if (!sel) { toast('첫 마디는 원래 줄 처음이에요'); return; }
@@ -368,8 +426,13 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { $('#dlg').hidden = true; libClose(); }
   if (e.target.closest('input:not([type=checkbox]),textarea,select') || !$('#dlg').hidden || !$('#lib').hidden) return;
   if (e.code === 'Space') { e.preventDefault(); player.toggle(); }
-  else if (e.key === 'ArrowRight') { sel = Math.min(S.m.length - 1, sel + 1); refresh(); }
-  else if (e.key === 'ArrowLeft') { sel = Math.max(0, sel - 1); refresh(); }
+  else if (e.key === 'ArrowRight') pick(Math.min(S.m.length - 1, sel + 1), e.shiftKey);
+  else if (e.key === 'ArrowLeft') pick(Math.max(0, sel - 1), e.shiftKey);
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !String(getSelection())) { e.preventDefault(); doCopy(false); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'x') { e.preventDefault(); doCopy(true); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { e.preventDefault(); doPaste(e.shiftKey); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); clearRange(); }
+  else if (e.key === 'Escape' && anc != null) { anc = null; refresh(); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
   else if (!e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 't') tap();
@@ -381,7 +444,7 @@ initDock();
 initPip();
 initRecorder({
   song: () => S, sel: () => sel, player, snap, undo, refresh, setBpm,
-  show: mi => { sel = mi; refresh(); },
+  show: mi => { sel = mi; anc = null; refresh(); },
   mark: c => mark(c, true), unmark,
 });
 

@@ -195,7 +195,8 @@ export function score(song, W, opt = {}) {
       const beats = m.b.map(b => { const w = (Rr - L) * bW(b.d, c) / tot, o = { x: bx, w, d: b.d }; bx += w; return o; });
       const g = { top, st, rh, mx, mw, beats, xOf: (b, p) => beats[b].x + (p + 0.5) * beats[b].w / beats[b].d };
       G[q.mi] = g;
-      if (!opt.exp && q.mi === opt.sel) bg += `<rect x="${mx + 1}" y="${top + 4}" width="${mw - 2}" height="${rh - 8}" rx="8" class="selr"/>`;
+      const inR = opt.range && q.mi >= opt.range[0] && q.mi <= opt.range[1];
+      if (!opt.exp && (q.mi === opt.sel || inR)) bg += `<rect x="${mx + 1}" y="${top + 4}" width="${mw - 2}" height="${rh - 8}" rx="8" class="selr"/>`;
       fg += `<text x="${mx + 3 + (m.rs ? 14 : 0)}" y="${st - 6}" class="mn">${q.mi + 1}</text>`;
       if (m.rs) fg += `<rect x="${mx + 1}" y="${st}" width="3.5" height="40"/><line x1="${mx + 7}" x2="${mx + 7}" y1="${st}" y2="${st + 40}" class="bl"/><circle cx="${mx + 12}" cy="${st + 15}" r="2"/><circle cx="${mx + 12}" cy="${st + 25}" r="2"/>`;
       const e = mx + mw;
