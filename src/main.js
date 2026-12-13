@@ -2,7 +2,7 @@
 
 import { INST, TS, DIVS, PRE, DYN, NAV, preK, fromPre, blankMeasure, blankBeat, convert, changeTs, fix, newSong, uid } from './data.js';
 import { labels, parts, partOf } from './notation.js';
-import { score, SVGCSS, noteIcon, tw } from './render.js';
+import { score, neededWidth, SVGCSS, noteIcon, tw } from './render.js';
 import { createPlayer } from './audio.js';
 import { loadLib, readSong, writeSong, setCurrent, removeSong, sorted, allSongs } from './store.js';
 import { savePng, saveFile, safeName } from './export.js';
@@ -50,10 +50,13 @@ function draw() {
   const box = $('#score'), W = Math.max(280, box.clientWidth), ps = parts(S), pi = partOf(ps, sel), p = ps[pi], nx = ps[pi + 1];
   const opt = { sel, range: anc == null ? null : range() };
   if (view === 'part' && ps.length > 1) { opt.only = [p.start, p.end]; if (nx) opt.ghost = [nx.start, Math.min(nx.end, nx.start + 1)]; }
-  const r = score(S, W, opt);
+  // 폰: PC와 같은 한 줄 마디 수로 그린 뒤 화면 폭에 맞춰 축소 (PC는 그대로)
+  const VW = PC.matches || S.mpl === 'auto' ? W : Math.max(W, neededWidth(S, opt));
+  if (VW !== W) opt.desk = 1;
+  const r = score(S, VW, opt), k = W / VW;
   partBar(ps, pi);
   geo = r.G;
-  box.innerHTML = `<svg class="sc" width="${W}" height="${r.H}" viewBox="0 0 ${W} ${r.H}" role="img" aria-label="드럼 악보" fill="#111"><style>${SVGCSS}</style>${r.inner}</svg>`;
+  box.innerHTML = `<svg class="sc" width="${W}" height="${Math.ceil(r.H * k)}" viewBox="0 0 ${VW} ${r.H}" role="img" aria-label="드럼 악보" fill="#111"><style>${SVGCSS}</style>${r.inner}</svg>`;
   if (cur) mark(cur);
 }
 
@@ -119,7 +122,7 @@ function grid() {
  * PC 도크에서 격자 칸 크기 정하기: 도크 공간 안에 다 들어가되(스크롤 없음)
  * 칸이 너무 납작하거나 넓적해지지 않게 가로:세로 비율과 최대 크기를 제한.
  */
-const PC = window.matchMedia('(min-width:1000px) and (min-height:600px)');
+const PC = window.matchMedia("(min-width:1000px) and (min-height:600px)"); // PC 도크 레이아웃 기준 (이보다 좁으면 악보를 축소해서 보여 줌)
 function fitGrid() {
   const g = $('#grid'), gw = $('.ed>.gw');
   if (!PC.matches) { g.style.removeProperty('--gcw'); g.style.removeProperty('--gch'); return; }

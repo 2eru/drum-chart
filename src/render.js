@@ -165,6 +165,28 @@ const mW = measureWeight;
  * opt.sel: 강조할 마디, opt.exp: 이미지 저장용(글자는 T로 따로 돌려줘 캔버스에서 웹폰트로 찍음)
  * 반환: { H 높이, G 마디별 좌표, T 글자 목록, inner SVG 내용 }
  */
+/**
+ * 폰에서 PC처럼 한 줄 N마디를 넣으려면 필요한 그리기 폭(px).
+ * 폰은 이 폭으로 그린 뒤 화면 폭에 맞게 축소해서 보여 줌 → 한 줄 마디 수는 PC와 같고, 크기만 작아짐.
+ * 단순한 마디(%·슬래시·8분)가 많을수록 필요한 폭이 작아서 덜 축소됨.
+ */
+export function neededWidth(song, opt = {}) {
+  const c = TS[song.ts].c, mpl = song.mpl === 'auto' ? 0 : song.mpl || 8, MINU = 30;
+  const idx = [];
+  if (opt.only) {
+    for (let k = opt.only[0]; k <= opt.only[1]; k++) idx.push(k);
+    if (opt.ghost) for (let k = opt.ghost[0]; k <= opt.ghost[1]; k++) idx.push(k);
+  } else for (let k = 0; k < song.m.length; k++) idx.push(k);
+  let best = 0, sum = 0, cnt = 0;
+  idx.forEach(k => {
+    const m = song.m[k];
+    if (cnt && (m.br || (mpl && cnt >= mpl))) { best = Math.max(best, sum); sum = 0; cnt = 0; }
+    sum += mW(m, c); cnt++;
+  });
+  best = Math.max(best, sum);
+  return Math.ceil(58 + 4 + best * MINU);
+}
+
 export function score(song, W, opt = {}) {
   const n = song.m.length, c = TS[song.ts].c, [tn, td] = song.ts.split('/'), Uw = W < 560 ? 72 : 64, rows = [], T = [];
   const tx = (x, y, t, font, an) => {
@@ -179,7 +201,7 @@ export function score(song, W, opt = {}) {
   } else for (let k = 0; k < n; k++) L.push({ mi: k });
   let i = 0;
   // 줄 나누기: 한 줄 마디 수(mpl), 마디의 "여기서 줄바꿈"(br), 화면이 좁으면 자동으로 일찍 넘김
-  const phone = W < 560, set = song.mpl === 'auto' ? 0 : song.mpl || 8;
+  const phone = W < 560 && !opt.desk, set = song.mpl === 'auto' ? 0 : song.mpl || 8;
   // 폰은 한 줄 최대 4마디(그 이상은 읽을 수 없음), 나머지는 폭에 맞춰 자동으로 넘김. MINU: 가중치 1(=박 하나)에 필요한 최소 폭(px)
   const mpl = phone ? Math.min(set || 4, 4) : set, MINU = phone ? 46 : 30, COMFY = 64; // COMFY: 모자란 줄이라도 이 정도 폭은 줌
   let lastSc = null;
