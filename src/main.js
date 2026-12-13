@@ -74,12 +74,12 @@ function unmark() {
 function grid() {
   const m = S.m[sel], c = tsi().c, opts = DIVS[c], cw = d => (d >= 8 ? '--cs' : '--cw');
   let h = '<div class="row hd"><span class="lab">분할</span>' + m.b.map((bt, bi) =>
-    `<span class="bg" style="width:calc(${bt.d}*var(${cw(bt.d)}) + ${(bt.d - 1) * 3}px)"><select class="dv" data-b="${bi}" aria-label="${bi + 1}박 분할">${opts.map(o => `<option value="${o.d}"${o.d === bt.d ? ' selected' : ''}>${o.l}</option>`).join('')}</select></span>`).join('') + '</div>';
+    `<span class="bg" style="--n:${bt.d};width:calc(${bt.d}*var(${cw(bt.d)}) + ${(bt.d - 1) * 3}px)"><select class="dv" data-b="${bi}" aria-label="${bi + 1}박 분할">${opts.map(o => `<option value="${o.d}"${o.d === bt.d ? ' selected' : ''}>${o.l}</option>`).join('')}</select></span>`).join('') + '</div>';
   h += '<div class="row"><span class="lab"></span>' + m.b.map((bt, bi) =>
-    `<span class="bg${bt.d >= 8 ? ' sm' : ''}">${labels(bi, bt.d, c).map((t, p) => `<span class="k${p ? '' : ' b0'}">${t}</span>`).join('')}</span>`).join('') + '</div>';
+    `<span class="bg${bt.d >= 8 ? ' sm' : ''}" style="--n:${bt.d}">${labels(bi, bt.d, c).map((t, p) => `<span class="k${p ? '' : ' b0'}">${t}</span>`).join('')}</span>`).join('') + '</div>';
   INST.forEach((ins, r) => {
     h += `<div class="row${ins.id === 'bd' ? ' v2' : ''}"><span class="lab">${ins.name}</span>` + m.b.map((bt, bi) =>
-      `<span class="bg${bt.d >= 8 ? ' sm' : ''}">${bt.n[ins.id].map((v, p) => `<button class="c" data-r="${r}" data-b="${bi}" data-p="${p}" data-v="${v & 3}" data-o="${v >> 2}" aria-label="${ins.name} ${bi + 1}박 ${p + 1}"></button>`).join('')}</span>`).join('') + '</div>';
+      `<span class="bg${bt.d >= 8 ? ' sm' : ''}" style="--n:${bt.d}">${bt.n[ins.id].map((v, p) => `<button class="c" data-r="${r}" data-b="${bi}" data-p="${p}" data-v="${v & 3}" data-o="${v >> 2}" aria-label="${ins.name} ${bi + 1}박 ${p + 1}"></button>`).join('')}</span>`).join('') + '</div>';
   });
   $('#grid').innerHTML = h;
   $('#lock').hidden = !m.mode;

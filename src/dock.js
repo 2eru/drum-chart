@@ -5,7 +5,8 @@ const KEY = 'drumchart-dock';
 
 export function initDock() {
   const h = $('#dockh'), root = document.documentElement;
-  const clamp = v => Math.round(Math.max(150, Math.min(window.innerHeight - 200, v)));
+  // 최소 250px: 그보다 낮으면 격자 한 줄이 손가락·마우스로 누르기 힘들 만큼 얇아짐
+  const clamp = v => Math.round(Math.max(250, Math.min(window.innerHeight - 200, v)));
   const set = (v, keep = true) => {
     root.style.setProperty('--dock', clamp(v) + 'px');
     if (keep) try { localStorage.setItem(KEY, String(clamp(v))); } catch (e) { /* 저장 불가 */ }
