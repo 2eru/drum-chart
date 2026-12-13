@@ -44,6 +44,7 @@
     <button id="vfold" class="fold">접기</button>
   </div>
 </div></section>
+<div id="vsplit" class="vsplit" role="separator" aria-orientation="vertical" tabindex="0" aria-label="영상과 편집 영역 너비 조절 (끌기, 더블클릭은 기본값, ←→ 키)" title="끌어서 너비 조절 · 더블클릭: 기본값"></div>
 
 <main>
 <section class="sheet">
@@ -68,6 +69,7 @@
 <section class="ed" id="ed">
   <div class="etop">
     <div id="tabs" class="tabs scroll"></div>
+    <button id="br" class="btn brb" aria-pressed="false" title="선택한 마디부터 악보의 다음 줄에서 시작">↵ 이 마디부터 다음 줄</button>
     <div class="dtabs" role="tablist" aria-label="편집 패널">
       <button role="tab" data-p="note" aria-selected="true">노트</button><button role="tab" data-p="ann" aria-selected="false">메모·기호</button><button role="tab" data-p="rec" aria-selected="false">녹음</button>
     </div>
@@ -99,7 +101,6 @@
       <label>마디 표시<select id="a-mode"><option value="">노트</option><option value="sim">% 앞 마디 반복</option><option value="sl">슬래시 (타임)</option></select></label>
     </div>
     <div class="bar">
-    <button id="br" class="btn" aria-pressed="false" title="이 마디부터 악보 다음 줄">여기서 줄바꿈 ↵</button>
     <button id="rs" class="btn" aria-pressed="false">반복 시작 |:</button>
     <button id="re" class="btn" aria-pressed="false">반복 끝 :|</button>
     <label class="lbl" id="rcl" hidden>횟수 <select id="rc" class="btn"><option value="2">2번</option><option value="3">3번</option><option value="4">4번</option><option value="6">6번</option><option value="8">8번</option></select></label>
@@ -121,6 +122,7 @@
     <p id="rstat" class="rstat" aria-live="polite"></p>
     <div class="keys"><span><kbd>Space</kbd>킥</span><span><kbd>V</kbd>하이햇 페달</span><span><kbd>F</kbd>스네어</span><span><kbd>J</kbd>하이햇</span><span><kbd>K</kbd>오픈 하이햇</span><span><kbd>U</kbd>크래시</span><span><kbd>I</kbd>라이드</span><span><kbd>E</kbd>하이탐</span><span><kbd>R</kbd>미드탐</span><span><kbd>T</kbd>플로어탐</span><span><kbd>Shift</kbd>+ 악센트</span><span><kbd>Esc</kbd>녹음 끝</span></div>
   </div>
+  <div id="tsplit" class="vsplit tsplit" role="separator" aria-orientation="vertical" tabindex="0" aria-label="도구와 격자 너비 조절 (끌기, 더블클릭은 기본값, ←→ 키)" title="끌어서 너비 조절 · 더블클릭: 기본값"></div>
   <datalist id="dl-sec"><option>Intro</option><option>Verse</option><option>Verse 2</option><option>Pre-Chorus</option><option>Chorus</option><option>Bridge</option><option>Interlude</option><option>Solo</option><option>Breakdown</option><option>Outro</option><option>Ending</option><option>A</option><option>B</option><option>C</option></datalist>
   <datalist id="dl-cue"><option>Fill</option><option>Build</option><option>Hits</option><option>Break</option><option>Stop</option><option>Tacet</option><option>Groove</option><option>Half-time</option><option>Double-time</option><option>4 on the floor</option><option>Ride</option><option>Cross-stick</option><option>Brushes</option><option>Toms</option><option>w/ Bass</option><option>w/ Gtr</option><option>Count-in</option><option>Rit.</option><option>Fermata</option><option>Fade out</option><option>Ad lib.</option></datalist>
   <div class="gw scroll"><div id="lock" class="lock" hidden><span>이 마디는 <b>%·슬래시 표시</b>라서 격자가 잠겨 있어요. 재생할 땐 앞에 노트로 적은 마디를 그대로 연주해요.</span><button id="unlock" class="btn">노트로 되돌리기</button></div><div id="grid"></div></div>

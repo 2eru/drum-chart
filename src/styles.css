@@ -179,21 +179,23 @@ body.recording .gw{box-shadow:inset 0 0 0 2px var(--acc)}
 #aval{font-variant-numeric:tabular-nums}
 
 /* 도크 손잡이는 PC 레이아웃에서만 */
-.dockh{display:none}
+.dockh,.vsplit{display:none}
 
 /* PC: 악보는 위(전체 폭, 여기만 스크롤), 아래 도크에 [영상 | 편집] */
 @media (min-width:1000px) and (min-height:600px){
-  :root{--dock:clamp(260px,36vh,400px);--vw:min(38vw,620px);--cw:30px;--cs:24px}
+  :root{--dock:clamp(260px,36vh,400px);--vw:min(38vw,620px);--tw:230px;--cw:30px;--cs:24px}
   html,body{height:100%}
   body{display:grid;height:100vh;height:100dvh;overflow:hidden;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 10px var(--dock);grid-template-areas:"top" "sheet" "hd" "ed"}
-  body:has(#vid:not([hidden])){grid-template-columns:var(--vw) minmax(0,1fr);grid-template-areas:"top top" "sheet sheet" "hd hd" "vid ed"}
+  body:has(#vid:not([hidden])){grid-template-columns:var(--vw) 8px minmax(0,1fr);grid-template-areas:"top top top" "sheet sheet sheet" "hd hd hd" "vid vs ed"}
+  body:has(#vid:not([hidden])) .vsplit:not(.tsplit){display:block;grid-area:vs}
   .top{grid-area:top;position:static}
   main{display:contents}
   .sheet{grid-area:sheet;overflow-y:auto;padding:14px 20px 4px;scroll-padding:12px}
   .sheet>*{max-width:1240px;margin-left:auto;margin-right:auto}
   .sheet .foot{margin:14px auto 10px;padding-top:12px}
   /* 도크 안: 위에 마디 탭 줄, 왼쪽 좁은 열에 도구, 오른쪽에 격자. 격자는 도크 크기에 맞춰 늘고 줄어듦(스크롤 없음) */
-  .ed{grid-area:ed;margin:0;padding:8px 16px 8px;background:var(--bg);overflow:hidden;display:grid;grid-template-columns:minmax(210px,250px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:12px}
+  .ed{grid-area:ed;margin:0;padding:8px 16px 8px;background:var(--bg);overflow:hidden;display:grid;grid-template-columns:var(--tw) 8px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:4px}
+  .tsplit{display:block;grid-column:2;grid-row:2}
   .etop{grid-column:1/-1}
   .pn{grid-column:1;grid-row:2;min-height:0;overflow-y:auto;margin:0;align-self:stretch}
   .pn .bar{gap:6px}
@@ -204,7 +206,7 @@ body.recording .gw{box-shadow:inset 0 0 0 2px var(--acc)}
   .pn .vl{display:none}
   .pn .bar>.btn{flex:1 1 auto}
   .pn .keys{gap:4px 8px}
-  .ed>.gw{grid-column:2;grid-row:2;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:6px 10px 6px 0}
+  .ed>.gw{grid-column:3;grid-row:2;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:6px 10px 6px 0}
   #grid{flex:1;min-height:0;display:flex;flex-direction:column}
   #grid .row{width:100%;flex:1 1 0;min-height:0;align-items:stretch;margin-top:2px}
   #grid .row:nth-child(-n+2){flex:none;margin-top:0}
@@ -248,3 +250,13 @@ body.recording .gw{box-shadow:inset 0 0 0 2px var(--acc)}
   .af{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 }
 #aval{margin-left:6px}
+
+@media (min-width:1000px) and (min-height:600px){
+  .vsplit{cursor:col-resize;touch-action:none;position:relative;background:var(--bg)}
+  .vsplit:not(.tsplit){background:#0e0d0c}
+  .vsplit::after{content:"";position:absolute;top:50%;left:2px;width:4px;height:44px;margin-top:-22px;border-radius:2px;background:var(--line)}
+  .vsplit:hover::after,.vsplit.drag::after,.vsplit:focus-visible::after{background:var(--acc)}
+}
+/* 줄바꿈 토글: 마디 탭 바로 옆 */
+.brb{flex:none;font-size:13px}
+.brb[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
