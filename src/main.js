@@ -99,13 +99,14 @@ function fitGrid() {
   const m = S.m[sel], cols = m.b.reduce((a, b) => a + b.d, 0), nb = m.b.length, rows = INST.length;
   const lock = $('#lock').hidden ? 0 : $('#lock').offsetHeight;
   const W = gw.clientWidth - 16, H = gw.clientHeight - 12 - lock;
-  const cwMax = (W - 84 - nb * 8 - (cols - nb) * 2) / cols;   // 폭이 허락하는 칸 너비
-  const chMax = (H - 46 - 4 - (rows - 1) * 2) / rows;          // 높이가 허락하는 칸 높이 (위 분할·박 표시 줄 제외)
-  let ch = Math.min(chMax, 36);
-  const cw = Math.max(14, Math.min(cwMax, ch * 1.5, 56));      // 너비는 높이의 1.5배까지만
-  ch = Math.max(8, Math.min(ch, cw * 1.1));                    // 높이도 너비보다 너무 크지 않게
+  const cwMax = (W - 84 - nb * 10 - (cols - nb) * 3) / cols;  // 폭이 허락하는 칸 너비
+  const chMax = (H - 46 - 4 - (rows - 1) * 3) / rows;          // 높이가 허락하는 칸 높이 (위 분할·박 표시 줄 제외)
+  let ch = Math.min(chMax, 40);
+  const cw = Math.max(14, Math.min(cwMax, ch * 3, 84));        // 납작한 알약 모양까지 허용: 너비는 높이의 3배까지
+  ch = Math.max(8, Math.min(ch, cw * 1.1));                    // 높이가 너비보다 너무 크지 않게
   g.style.setProperty('--gcw', cw.toFixed(1) + 'px');
   g.style.setProperty('--gch', ch.toFixed(1) + 'px');
+  g.style.setProperty('--gr', Math.min(8, ch / 2.6).toFixed(1) + 'px');
 }
 const gro = new ResizeObserver(() => fitGrid());
 gro.observe($('.ed>.gw'));

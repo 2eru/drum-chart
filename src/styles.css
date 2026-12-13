@@ -183,7 +183,7 @@ body.recording .gw{box-shadow:inset 0 0 0 2px var(--acc)}
 
 /* PC: 악보는 위(전체 폭, 여기만 스크롤), 아래 도크에 [영상 | 편집] */
 @media (min-width:1000px) and (min-height:600px){
-  :root{--dock:clamp(260px,36vh,400px);--vw:min(38vw,620px);--tw:230px;--cw:30px;--cs:24px}
+  :root{--dock:clamp(280px,40vh,440px);--vw:min(32vw,520px);--tw:200px;--cw:30px;--cs:24px}
   html,body{height:100%}
   body{display:grid;height:100vh;height:100dvh;overflow:hidden;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 10px var(--dock);grid-template-areas:"top" "sheet" "hd" "ed"}
   body:has(#vid:not([hidden])){grid-template-columns:var(--vw) 8px minmax(0,1fr);grid-template-areas:"top top top" "sheet sheet sheet" "hd hd hd" "vid vs ed"}
@@ -209,15 +209,19 @@ body.recording .gw{box-shadow:inset 0 0 0 2px var(--acc)}
   .ed>.gw{grid-column:3;grid-row:2;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:6px 10px 6px 0}
   /* 격자 칸 크기는 JS(fitGrid)가 도크 공간에 맞춰 정함. 가로:세로 비율을 제한해서 납작해지지 않게, 남는 공간에선 가운데 */
   #grid{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center}
-  #grid .row{flex:none;width:auto;align-items:stretch;margin-top:2px}
+  #grid .row{flex:none;width:auto;align-items:stretch;margin-top:3px}
   #grid .row:nth-child(-n+2){margin-top:0}
   #grid .row:nth-child(2){margin-bottom:2px}
   #grid .row.v2{margin-top:6px}
   #grid .lab{display:flex;align-items:center;width:84px;padding:0 6px 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1}
-  #grid .bg{flex:none;margin-left:8px;gap:2px}
-  #grid .hd .bg{width:calc(var(--n) * var(--gcw,30px) + (var(--n) - 1) * 2px)!important}
+  #grid .bg{flex:none;margin-left:10px;gap:3px}
+  #grid .hd .bg{width:calc(var(--n) * var(--gcw,30px) + (var(--n) - 1) * 3px)!important}
   #grid .c,#grid .k{flex:none;width:var(--gcw,30px)}
-  #grid .c{height:var(--gch,28px);min-height:0;border-radius:4px;font-size:12px}
+  #grid .c{height:var(--gch,28px);min-height:0;border-radius:var(--gr,6px);font-size:12px;line-height:1;box-shadow:inset 0 -1px 0 rgba(0,0,0,.06);transition:background-color .08s}
+  #grid .c:hover{background:color-mix(in srgb,var(--cell) 80%,var(--ink))}
+  #grid .c[data-v="1"],#grid .c[data-v="2"]{box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+  #grid .c[data-v="1"]:hover,#grid .c[data-v="2"]:hover{background:color-mix(in srgb,var(--acc) 85%,#000)}
+  #grid .c:nth-child(odd){}
   #grid .k{font-size:11px}
   .dockh{display:block;grid-area:hd;cursor:row-resize;touch-action:none;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.06);position:relative}
   .dockh::after{content:"";position:absolute;left:50%;top:3px;width:48px;height:4px;margin-left:-24px;border-radius:2px;background:var(--line)}
