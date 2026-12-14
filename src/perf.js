@@ -3,6 +3,7 @@
 import { parts, partOf } from './notation.js';
 import { score, SVGCSS } from './render.js';
 import { $, $$, esc } from './dom.js';
+import { videoClock } from './video.js';
 
 export function initPerf(h) {
   // h: song(), sel(), go(mi) 편집 화면의 선택 마디도 같이 옮김, player
@@ -94,7 +95,7 @@ export function initPerf(h) {
     if (k === 'ArrowRight' || k === 'PageDown') go(1);
     else if (k === 'ArrowLeft' || k === 'PageUp') go(-1);
     else if (k === 'Escape') show(false);
-    else if (k === ' ') { h.player.toggle(); setTimeout(render, 50); }
+    else if (k === ' ') { if (videoClock.ready()) videoClock.toggle(); else { h.player.toggle(); setTimeout(render, 50); } } // 영상이 있으면 영상을
     else return;
     e.preventDefault();
     e.stopImmediatePropagation();

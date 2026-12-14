@@ -173,13 +173,13 @@ export function initVideo(key) {
   const hdr = $('.top');
   const hro = new ResizeObserver(() => document.documentElement.style.setProperty('--hh', (getComputedStyle(hdr).position === 'sticky' ? hdr.offsetHeight : 0) + 'px'));
   hro.observe(hdr);
-  // PC: ←/→ 5초, J/K/L (유튜브와 같은 키), A·B 지정은 [ ]  (Shift+←/→는 마디 범위 선택에 양보)
+  // PC: Space·K 재생/멈춤, ←/→ 5초, J/K/L (유튜브와 같은 키), A·B 지정은 [ ]  (Shift+←/→는 마디 범위 선택에 양보)
   document.addEventListener('keydown', e => {
     if (!keysOn || !V.kind || e.ctrlKey || e.metaKey || e.target.closest('input:not([type=checkbox]),textarea,select')) return;
     const k = e.key.toLowerCase();
     if (k === 'j' || (k === 'arrowleft' && !e.shiftKey)) vp.seek(vp.t() - SKIP);
     else if (k === 'l' || (k === 'arrowright' && !e.shiftKey)) vp.seek(vp.t() + SKIP);
-    else if (k === 'k') { vp.on() ? vp.pause() : vp.play(); }
+    else if (k === 'k' || k === ' ') { vp.on() ? vp.pause() : vp.play(); }
     else if (k === '[') $('#va').click();
     else if (k === ']') $('#vbb').click();
     else return;
@@ -208,4 +208,5 @@ export const videoClock = {
   setA(t) { ab.a = Math.max(0, t); if (ab.b != null && ab.b <= ab.a) { ab.b = null; ab.on = false; } abui(); },
   onWrap(cb) { wrapCb = cb; },
   keys(on) { keysOn = on; },
+  toggle() { if (!V.kind) return; vp.on() ? vp.pause() : vp.play(); setTimeout(vui, 120); },
 };

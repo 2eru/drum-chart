@@ -579,6 +579,7 @@ $('#nw').addEventListener('click', () => $('#lnew').click());
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { $('#dlg').hidden = true; libClose(); }
   if (e.target.closest('input:not([type=checkbox]),textarea,select') || !$('#dlg').hidden || !$('#lib').hidden) return;
+  if (e.code === 'Space' && videoClock.ready()) return; // 영상이 있으면 Space는 영상 재생/멈춤 (video.js)
   if (e.code === 'Space') { e.preventDefault(); player.toggle(); }
   else if (e.key === 'PageDown') { e.preventDefault(); goPart(1); }
   else if (e.key === 'PageUp') { e.preventDefault(); goPart(-1); }
