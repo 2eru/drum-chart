@@ -287,3 +287,38 @@ body.recording .gw{box-shadow:inset 0 0 0 2px var(--acc)}
 .pdup{flex:none;height:32px;border:1px solid #d8d2c8;border-radius:8px;background:#fff;color:#333;padding:0 10px;font:500 13px "Noto Sans KR",sans-serif;cursor:pointer}
 .pbar.one .pbtns::before{content:"파트 이름(파트·큐 탭)을 붙이면 여기에 파트 버튼이 생겨요";font-size:12px;color:#999;align-self:center}
 .pbar.one .pdup,.pbar.one .vmode{display:none}
+
+/* 악보 크기 */
+.zoom{display:inline-flex;align-items:center;flex:none;background:#efeae2;border-radius:9px;padding:2px}
+.zoom button{width:30px;height:30px;border:0;background:none;border-radius:7px;font:700 16px Archivo,sans-serif;color:#333;cursor:pointer}
+.zoom button:hover{background:#fff}
+.zoom span{min-width:44px;text-align:center;font:600 12px Archivo,sans-serif;color:#555;cursor:pointer}
+@media(max-width:700px){.pbar{flex-wrap:wrap}.pbtns{order:3;flex-basis:100%}}
+
+/* 공연 모드 */
+.perf{position:fixed;inset:0;z-index:40;background:#fff;color:#111;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.perf[hidden]{display:none}
+.ptop{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #ece7df;flex-wrap:wrap}
+.pform{display:flex;gap:6px;flex:1;min-width:0}
+.pf{flex:none;height:40px;min-width:44px;border:2px solid #222;border-radius:6px;background:#fff;color:#111;padding:0 12px;font:700 16px Archivo,"Noto Sans KR",sans-serif;cursor:pointer}
+.pf.done{opacity:.4}
+.pf.on{background:#e2361e;border-color:#e2361e;color:#fff}
+.pact{display:flex;align-items:center;gap:6px;flex:none}
+.pact button{height:40px;border:1px solid #d8d2c8;border-radius:8px;background:#fff;color:#111;padding:0 12px;font:600 14px "Noto Sans KR",sans-serif;cursor:pointer}
+.pact span{min-width:44px;text-align:center;font:600 13px Archivo,sans-serif;color:#555}
+#pplay{background:#111;color:#fff;border-color:#111}
+.pbody{position:relative;flex:1;min-height:0}
+.pscore{position:absolute;inset:0;overflow:auto;padding:10px 4px}
+.pscore svg{display:block;margin:0 auto}
+.ptap{position:absolute;top:0;bottom:0;width:30%;border:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ptl{left:0}.ptr{right:0}
+.ptap:active{background:rgba(226,54,30,.06)}
+.pnext{padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #ece7df;font:500 16px "Noto Sans KR",sans-serif;color:#555;display:flex;gap:8px;align-items:baseline}
+.pnext b{font:700 22px Archivo,"Noto Sans KR",sans-serif;color:#111}
+.pnext span{font-size:13px;color:#999}
+body.perfing{overflow:hidden}
+body.perfing .fab{display:none!important}
+body.perfing .vid{z-index:50}
+
+.pact .pzv{min-width:76px;border:0;background:none;font:600 13px Archivo,"Noto Sans KR",sans-serif;color:#555;padding:0 4px}
+@media(max-width:700px){.pform{flex-basis:100%}.pact{width:100%;justify-content:flex-end}.pact button{height:36px;padding:0 10px}}

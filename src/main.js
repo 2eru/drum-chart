@@ -11,9 +11,11 @@ import { initRecorder } from './recorder.js';
 import { initDock } from './dock.js';
 import { initPip } from './pip.js';
 import { copyMeasures, pasteOver, pasteInsert, readClip } from './clip.js';
+import { initPerf } from './perf.js';
 import { $, $$, esc, toast } from './dom.js';
 
 /* ---------- 상태 ---------- */
+let perf = null; // 공연 모드 (아래에서 시작)
 const lib = loadLib();
 let S = readSong(lib.cur) || readSong(lib.list[0].id);
 let sel = 0, dyn = 1, orn = 0, U = [], R = [], geo = [], cur = null;
@@ -21,7 +23,8 @@ let sel = 0, dyn = 1, orn = 0, U = [], R = [], geo = [], cur = null;
 let anc = null;
 const range = () => (anc == null ? [sel, sel] : [Math.min(anc, sel), Math.max(anc, sel)]);
 // 보기: 'part' 파트 분리(지금 파트만 + 다음 파트 미리보기), 'all' 전체
-let view = 'part';
+let view = 'part', zoom = 1;
+try { zoom = +localStorage.getItem('drumchart-zoom') || 1; } catch (e) { /* 기본 */ }
 try { view = localStorage.getItem('drumchart-view') || 'part'; } catch (e) { /* 기본 */ }
 const tsi = () => TS[S.ts];
 
@@ -29,7 +32,7 @@ const player = createPlayer({
   song: () => S,
   sel: () => sel,
   onMark: c => mark(c),
-  onState: on => { if (!on) unmark(); ui(); },
+  onState: on => { if (!on) unmark(); ui(); if (perf && perf.open) perf.render(); },
 });
 
 function save() { writeSong(lib, S); }
@@ -51,8 +54,10 @@ function draw() {
   const opt = { sel, range: anc == null ? null : range() };
   if (view === 'part' && ps.length > 1) { opt.only = [p.start, p.end]; if (nx) opt.ghost = [nx.start, Math.min(nx.end, nx.start + 1)]; }
   // 폰: PC와 같은 한 줄 마디 수로 그린 뒤 화면 폭에 맞춰 축소 (PC는 그대로)
-  const VW = PC.matches || S.mpl === 'auto' ? W : Math.max(W, neededWidth(S, opt));
-  if (VW !== W) opt.desk = 1;
+  const base = PC.matches || S.mpl === 'auto' ? W : Math.max(W, neededWidth(S, opt));
+  if (base !== W) opt.desk = 1;
+  const VW = base / zoom; // 악보 크기: 크게 하면 덜 그리고(한 줄 마디가 줄 수 있음) 확대, 작게 하면 그 반대
+  $('#zv').textContent = Math.round(zoom * 100) + '%';
   const r = score(S, VW, opt), k = W / VW;
   partBar(ps, pi);
   geo = r.G;
@@ -78,6 +83,7 @@ function goPart(d) {
 
 function mark(c, force) {
   cur = c;
+  if (perf) perf.mark(c);
   if ((force || $('#follow').checked) && c.m !== sel && S.m[c.m]) {
     sel = c.m; anc = null;
     draw(); grid(); tabs(); ui(); reveal();
@@ -483,6 +489,11 @@ document.addEventListener('keydown', e => {
 initVideo('drumscore-v1-yt');
 initDock();
 initPip();
+perf = initPerf({ song: () => S, sel: () => sel, player, go: mi => { sel = mi; anc = null; revealed = -1; refresh(); } });
+const setZoom = z => { zoom = Math.round(Math.max(0.5, Math.min(2.5, z)) * 10) / 10; try { localStorage.setItem('drumchart-zoom', zoom); } catch (e) { /* 저장 불가 */ } draw(); };
+$('#zm').addEventListener('click', () => setZoom(zoom - 0.1));
+$('#zp').addEventListener('click', () => setZoom(zoom + 0.1));
+$('#zv').addEventListener('dblclick', () => setZoom(1));
 initRecorder({
   song: () => S, sel: () => sel, player, snap, undo, refresh, setBpm,
   show: mi => { sel = mi; anc = null; refresh(); },

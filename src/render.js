@@ -22,7 +22,7 @@ export const SVGCSS = `.sc .sl{stroke:#111;stroke-width:1}.sc .bl{stroke:#111;st
 .sc .gs{stroke:#111;stroke-width:1;fill:none}.sc .bz{fill:none;stroke:#111;stroke-width:1.4}.sc .tp{fill:none;stroke:#111;stroke-width:1}
 .sc .gp{font:15px Georgia,serif;text-anchor:middle}.sc .ts{font:700 22px Archivo,Arial,sans-serif;text-anchor:middle}
 .sc .tn{font:italic 700 11px Georgia,serif;text-anchor:middle}.sc .mn{font:11px Archivo,Arial,sans-serif;fill:#999}.sc .rc{font:700 12px Archivo,Arial,sans-serif}
-.sc .selr{fill:rgba(226,54,30,.07);stroke:rgba(226,54,30,.35)}.sc #ph{fill:rgba(226,54,30,.2)}.sc .hit{fill:transparent;cursor:pointer}`;
+.sc .selr{fill:rgba(226,54,30,.07);stroke:rgba(226,54,30,.35)}.sc .ph{fill:rgba(226,54,30,.2)}.sc .hit{fill:transparent;cursor:pointer}`;
 
 export const noteIcon = c => `<svg width="${c ? 14 : 9}" height="16" viewBox="0 0 ${c ? 14 : 9} 16" style="vertical-align:-2px;fill:currentColor"><ellipse cx="4" cy="13" rx="3.8" ry="2.7" transform="rotate(-20 4 13)"/><rect x="6.6" y="0" width="1.3" height="13"/>${c ? '<circle cx="11.5" cy="13" r="1.5"/>' : ''}</svg>`;
 
@@ -248,7 +248,7 @@ export function score(song, W, opt = {}) {
       const g = { top, st, rh, mx, mw, beats, xOf: (b, p) => beats[b].x + (p + 0.5) * beats[b].w / beats[b].d };
       G[q.mi] = g;
       const inR = opt.range && q.mi >= opt.range[0] && q.mi <= opt.range[1];
-      if (!opt.exp && (q.mi === opt.sel || inR)) bg += `<rect x="${mx + 1}" y="${top + 4}" width="${mw - 2}" height="${rh - 8}" rx="8" class="selr"/>`;
+      if (!opt.exp && !opt.plain && (q.mi === opt.sel || inR)) bg += `<rect x="${mx + 1}" y="${top + 4}" width="${mw - 2}" height="${rh - 8}" rx="8" class="selr"/>`;
       fg += `<text x="${mx + 3 + (m.rs ? 14 : 0)}" y="${st - 6}" class="mn">${q.mi + 1}</text>`;
       if (m.rs) fg += `<rect x="${mx + 1}" y="${st}" width="3.5" height="40"/><line x1="${mx + 7}" x2="${mx + 7}" y1="${st}" y2="${st + 40}" class="bl"/><circle cx="${mx + 12}" cy="${st + 15}" r="2"/><circle cx="${mx + 12}" cy="${st + 25}" r="2"/>`;
       const e = mx + mw;
@@ -293,8 +293,8 @@ export function score(song, W, opt = {}) {
         fg = fg.slice(0, f0) + `<g opacity=".32">${fg.slice(f0)}</g>`;
         if (q.mi === opt.ghost[0]) fg += `<text x="${mx + 4}" y="${top + 8}" style="font:700 12px Archivo,'Noto Sans KR',sans-serif;fill:#e2361e">다음 →</text>`;
       }
-      if (!opt.exp) fg += `<rect class="hit" data-m="${q.mi}" x="${mx}" y="${top}" width="${mw}" height="${rh}"/>`;
+      if (!opt.exp && !opt.plain) fg += `<rect class="hit" data-m="${q.mi}" x="${mx}" y="${top}" width="${mw}" height="${rh}"/>`;
     });
   });
-  return { H: y0 + 6, G, T, inner: bg + (opt.exp ? '' : '<rect id="ph" visibility="hidden" rx="3"/>') + fg };
+  return { H: y0 + 6, G, T, inner: bg + (opt.exp ? '' : `<rect id="${opt.phId || 'ph'}" class="ph" visibility="hidden" rx="3"/>`) + fg };
 }
