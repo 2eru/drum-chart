@@ -43,3 +43,26 @@ export function addPart(song, after, opt) {
   song.m.splice(start, 0, ...ms);
   return { start, n: ms.length, copied: !!src, replaced };
 }
+
+/** 이름이 같은 파트(이름 붙은 것만) 개수 */
+export const sameName = (song, name) => parts(song).filter(p => song.m[p.start].sec && p.name === name).length;
+
+/**
+ * 파트 이름 바꾸기. start = 파트 첫 마디. all이면 원래 이름과 같은 파트를 전부 바꿈.
+ * 빈 이름이면 앞 파트에 합쳐짐(파트 표시 지우기). 반환: 바뀐 파트 수
+ */
+export function renamePart(song, start, name, all) {
+  const old = song.m[start].sec, nn = (name || '').trim();
+  const targets = all && old ? parts(song).filter(p => song.m[p.start].sec === old).map(p => p.start) : [start];
+  targets.forEach(i => { song.m[i].sec = nn; });
+  return targets.length;
+}
+
+/** 파트 통째로 삭제 (곡에 마디가 하나도 안 남으면 빈 마디 하나). 반환: 지운 마디 수 */
+export function deletePart(song, start) {
+  const p = parts(song).find(q => q.start === start);
+  const n = p.end - p.start + 1;
+  song.m.splice(p.start, n);
+  if (!song.m.length) song.m.push(blankMeasure(song.ts));
+  return n;
+}

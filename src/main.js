@@ -12,7 +12,7 @@ import { initDock } from './dock.js';
 import { initPip } from './pip.js';
 import { copyMeasures, pasteOver, pasteInsert, readClip } from './clip.js';
 import { initPerf } from './perf.js';
-import { addPart, findPart, MAXN } from './part.js';
+import { addPart, findPart, MAXN, renamePart, deletePart, sameName } from './part.js';
 import { $, $$, esc, toast } from './dom.js';
 
 /* ---------- 상태 ---------- */
@@ -419,8 +419,9 @@ $('#ts').addEventListener('change', e => {
 $('#png').addEventListener('click', () => savePng(S));
 const selPart = i => { const p = parts(S)[i]; if (!p) return; sel = p.start; anc = p.end > p.start ? p.end : null; rmode = false; revealed = -1; refresh(); toast(`'${p.name}' ${p.end - p.start + 1}마디 전체 선택`); };
 pressable($('#pbtns'), el => +el.dataset.i, selPart);
+let editT = 0; // 이미 켜진 파트 버튼을 한 번 더 누르면(두 번 누르기가 아니면) 수정 팝업
 let lastPb = { i: -1, t: 0 }; // 버튼이 다시 그려져서 dblclick 이벤트 대신 두 번 누름을 직접 셈
-$('#pbtns').addEventListener('click', e => { if (e.target.closest('#paddb')) { addBtn(); return; } const sl = e.target.closest('.pslot'); if (sl) { openAdd(sl, +sl.dataset.after); return; } if (slotting) setSlot(false); const b = e.target.closest('.pb'); if (b) { const i = +b.dataset.i, now = performance.now(); if (lastPb.i === i && now - lastPb.t < 400) { lastPb.i = -1; selPart(i); return; } lastPb = { i, t: now }; const p = parts(S)[+b.dataset.i]; sel = p.start; anc = null; rmode = false; revealed = -1; refresh(); } });
+$('#pbtns').addEventListener('click', e => { if (e.target.closest('#paddb')) { addBtn(); return; } const sl = e.target.closest('.pslot'); if (sl) { openAdd(sl, +sl.dataset.after); return; } if (slotting) setSlot(false); const b = e.target.closest('.pb'); if (b) { const i = +b.dataset.i, now = performance.now(), was = b.classList.contains('on'); clearTimeout(editT); if (lastPb.i === i && now - lastPb.t < 400) { lastPb.i = -1; selPart(i); return; } lastPb = { i, t: now }; if (was) { editT = setTimeout(() => openEdit(i), 400); return; } const p = parts(S)[+b.dataset.i]; sel = p.start; anc = null; rmode = false; revealed = -1; refresh(); } });
 $('#vmode').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   view = b.dataset.v; revealed = -1;
@@ -489,6 +490,52 @@ $('#padd').addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.stopPropagation(); closeAdd(); }
 });
 document.addEventListener('pointerdown', e => { if ((slotting || !$('#padd').hidden) && !e.target.closest('#padd,#paddb,.pslot')) closeAdd(); });
+
+/* ---------- 파트 수정 (켜진 파트 버튼 다시 누르기) ---------- */
+let editP = null;
+function editSync() {
+  const n = sameName(S, editP.old), d = $('#pedit');
+  $('#peal').hidden = n < 2;
+  $('#peat').textContent = `'${editP.old}' ${n}개 모두 바꾸기`;
+  $('#peh').textContent = $('#pen').value.trim() ? `${editP.start + 1}~${editP.end + 1}마디 (${editP.end - editP.start + 1}마디)` : '이름을 비우면 앞 파트에 합쳐져요';
+  d.dataset.n = n;
+}
+function openEdit(i) {
+  const p = parts(S)[i]; if (!p) return;
+  editP = { ...p, old: S.m[p.start].sec };
+  $('#pen').value = S.m[p.start].sec; $('#pea').checked = true; editSync();
+  const d = $('#pedit'), b = $(`#pbtns .pb[data-i="${i}"]`), r = b.getBoundingClientRect();
+  d.hidden = false;
+  const w = d.offsetWidth, h = d.offsetHeight;
+  d.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+  d.style.top = (r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+  $('#pen').focus(); $('#pen').select();
+}
+const closeEdit = () => { $('#pedit').hidden = true; editP = null; };
+function doEdit() {
+  const nn = $('#pen').value.trim();
+  if (nn === editP.old) { closeEdit(); return; }
+  if (!nn && editP.start === 0) { toast('첫 파트는 이름을 비울 수 없어요'); return; }
+  snap();
+  const k = renamePart(S, editP.start, nn, !$('#peal').hidden && $('#pea').checked);
+  const t = nn ? `'${editP.old || editP.name}' → '${nn}'${k > 1 ? ` (${k}개)` : ''}` : '파트 표시를 지웠어요';
+  closeEdit(); refresh(); toast(t);
+}
+$('#pen').addEventListener('input', editSync);
+$('#peok').addEventListener('click', doEdit);
+$('#pex').addEventListener('click', closeEdit);
+$('#pedel').addEventListener('click', () => {
+  if (player.playing) player.stop();
+  snap();
+  const n = deletePart(S, editP.start), name = editP.name;
+  sel = Math.min(editP.start, S.m.length - 1); anc = null; revealed = -1;
+  closeEdit(); refresh(); toast(`'${name}' ${n}마디를 삭제했어요 — 되돌리기로 복구할 수 있어요`);
+});
+$('#pedit').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); doEdit(); }
+  if (e.key === 'Escape') { e.stopPropagation(); closeEdit(); }
+});
+document.addEventListener('pointerdown', e => { if (editP && !e.target.closest('#pedit,#pbtns .pb.on')) closeEdit(); });
 
 /* ---------- 곡 목록 ---------- */
 const ago = t => {

@@ -53,3 +53,17 @@ test('맨 앞에 넣기: 이름 없던 첫 파트는 처음으로 남음', () =>
   addPart(s, -1, { name: 'Intro', n: 2 });
   assert.deepEqual(parts(s).map(p => p.name), ['Intro', '처음', 'Verse']);
 });
+
+test('파트 이름 바꾸기: 하나만 / 같은 이름 전부, 삭제', async () => {
+  const { renamePart, deletePart, sameName } = await import('../src/part.js');
+  const s = song(); addPart(s, 3, { name: 'Intro', n: 2 }); // Intro Verse Intro
+  assert.equal(sameName(s, 'Intro'), 2);
+  assert.equal(renamePart(s, 4, 'Outro', false), 1);
+  assert.deepEqual(parts(s).map(p => p.name), ['Intro', 'Verse', 'Outro']);
+  renamePart(s, 4, 'Intro'); assert.equal(renamePart(s, 0, ' A ', true), 2);
+  assert.deepEqual(parts(s).map(p => p.name), ['A', 'Verse', 'A']);
+  assert.equal(deletePart(s, 2), 2);
+  assert.deepEqual(parts(s).map(p => p.name), ['A', 'A']);
+  deletePart(s, 0); deletePart(s, 0);
+  assert.equal(s.m.length, 1);
+});

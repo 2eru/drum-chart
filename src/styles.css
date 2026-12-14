@@ -375,3 +375,5 @@ body.perfing .vid{z-index:50}
 @keyframes slotin{from{width:0;opacity:0}}
 .padd-b.on{border-style:solid;border-color:var(--acc);background:var(--acc);color:#fff}
 .pbar.slotting .pb{opacity:.55}
+.prow .warn{color:#c42815;border-color:#f0c4bc}
+.pb.on::after{content:"✎";font-size:11px;margin-left:5px;opacity:.6}
