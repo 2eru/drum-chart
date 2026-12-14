@@ -421,7 +421,7 @@ const selPart = i => { const p = parts(S)[i]; if (!p) return; sel = p.start; anc
 pressable($('#pbtns'), el => +el.dataset.i, selPart);
 let editT = 0; // 이미 켜진 파트 버튼을 한 번 더 누르면(두 번 누르기가 아니면) 수정 팝업
 let lastPb = { i: -1, t: 0 }; // 버튼이 다시 그려져서 dblclick 이벤트 대신 두 번 누름을 직접 셈
-$('#pbtns').addEventListener('click', e => { if (e.target.closest('#paddb')) { addBtn(); return; } const sl = e.target.closest('.pslot'); if (sl) { openAdd(sl, +sl.dataset.after); return; } if (slotting) setSlot(false); const b = e.target.closest('.pb'); if (b) { const i = +b.dataset.i, now = performance.now(), was = b.classList.contains('on'); clearTimeout(editT); if (lastPb.i === i && now - lastPb.t < 400) { lastPb.i = -1; selPart(i); return; } lastPb = { i, t: now }; if (was) { editT = setTimeout(() => openEdit(i), 400); return; } const p = parts(S)[+b.dataset.i]; sel = p.start; anc = null; rmode = false; revealed = -1; refresh(); } });
+$('#pbtns').addEventListener('click', e => { if (e.target.closest('#paddb')) { addBtn(); return; } const sl = e.target.closest('.pslot'); if (sl) { openAdd(sl, +sl.dataset.after); return; } if (slotting) setSlot(false); const b = e.target.closest('.pb'); if (editP && !(b && b.classList.contains('on'))) closeEdit(); if (b) { const i = +b.dataset.i, now = performance.now(), was = b.classList.contains('on'); clearTimeout(editT); if (lastPb.i === i && now - lastPb.t < 400) { lastPb.i = -1; selPart(i); return; } lastPb = { i, t: now }; if (was) { editT = setTimeout(() => openEdit(i), 400); return; } const p = parts(S)[+b.dataset.i]; sel = p.start; anc = null; rmode = false; revealed = -1; refresh(); } });
 $('#vmode').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   view = b.dataset.v; revealed = -1;
@@ -489,7 +489,8 @@ $('#padd').addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); if (e.target.id === 'pnn') setN(e.target.value); doAdd(); }
   if (e.key === 'Escape') { e.stopPropagation(); closeAdd(); }
 });
-document.addEventListener('pointerdown', e => { if ((slotting || !$('#padd').hidden) && !e.target.closest('#padd,#paddb,.pslot')) closeAdd(); });
+// 파트 줄(#pbtns) 안은 예외: 스크롤바를 잡거나 손가락으로 밀어 스크롤할 때 취소되지 않게. 파트 버튼을 '누르면'(click) 그때 취소
+document.addEventListener('pointerdown', e => { if ((slotting || !$('#padd').hidden) && !e.target.closest('#padd,#pbtns')) closeAdd(); });
 
 /* ---------- 파트 수정 (켜진 파트 버튼 다시 누르기) ---------- */
 let editP = null;
@@ -535,7 +536,7 @@ $('#pedit').addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); doEdit(); }
   if (e.key === 'Escape') { e.stopPropagation(); closeEdit(); }
 });
-document.addEventListener('pointerdown', e => { if (editP && !e.target.closest('#pedit,#pbtns .pb.on')) closeEdit(); });
+document.addEventListener('pointerdown', e => { if (editP && !e.target.closest('#pedit,#pbtns')) closeEdit(); });
 
 /* ---------- 곡 목록 ---------- */
 const ago = t => {
