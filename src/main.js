@@ -439,6 +439,9 @@ function addSync() {
 }
 function openAdd(btn) {
   const d = $('#padd'), r = btn.getBoundingClientRect();
+  const ps = parts(S), pi = partOf(ps, sel), nm = p => esc(p.name) + (p.n > 1 ? String(p.n).split('').map(d => SUB[d]).join('') : '');
+  // 위치: 맨 앞 / 각 파트 뒤 — 기본은 지금 보고 있는 파트 뒤
+  $('#pwh').innerHTML = `<option value="-1">맨 앞</option>` + ps.map((p, i) => `<option value="${p.end}"${i === pi ? ' selected' : ''}>${nm(p)} 뒤${i < ps.length - 1 ? ` (${nm(ps[i + 1])} 앞)` : ' (맨 끝)'}</option>`).join('');
   $('#pan').value = ''; $('#pac').checked = true; addSync();
   d.hidden = false;
   const w = d.offsetWidth, h = d.offsetHeight;
@@ -451,9 +454,8 @@ function doAdd() {
   const name = $('#pan').value.trim();
   if (!name) { $('#pan').focus(); toast('파트 이름을 적어 주세요'); return; }
   if (player.playing) player.stop();
-  const ps = parts(S), p = ps[partOf(ps, sel)];
   snap();
-  const r = addPart(S, p.end, { name, n: addN, copy: $('#pac').checked });
+  const r = addPart(S, +$('#pwh').value, { name, n: addN, copy: $('#pac').checked });
   sel = r.start; anc = null; revealed = -1; closeAdd(); refresh();
   if (view === 'part') $('.sheet').scrollTop = 0;
   toast(r.copied ? `'${name}' ${r.n}마디를 복사해서 추가했어요` : `'${name}' ${r.n}마디 추가 — 첫 마디에 그루브를 찍으세요`);

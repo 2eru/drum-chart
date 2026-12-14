@@ -356,3 +356,5 @@ body.perfing .vid{z-index:50}
 .sbv{flex:none;width:1px;height:18px;background:#e2dcd2;margin:0 2px}
 .selbar:not(.rg) .sb.x{visibility:hidden}
 #score{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pwh{display:flex;align-items:center;gap:8px;font-size:13px;color:#555}
+.pwh select{flex:1;height:34px;border:1px solid #d8d2c8;border-radius:8px;padding:0 8px;font:500 14px Archivo,"Noto Sans KR",sans-serif;background:#fff}

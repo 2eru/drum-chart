@@ -47,3 +47,9 @@ test('새 곡의 이름 없는 빈 마디는 대체, 마디 수는 1~64', () => 
   addPart(s, 0, { name: 'A', n: 999 });
   assert.equal(s.m.length, 65);
 });
+
+test('맨 앞에 넣기: 이름 없던 첫 파트는 처음으로 남음', () => {
+  const s = song(); s.m[0].sec = '';
+  addPart(s, -1, { name: 'Intro', n: 2 });
+  assert.deepEqual(parts(s).map(p => p.name), ['Intro', '처음', 'Verse']);
+});

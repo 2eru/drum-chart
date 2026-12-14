@@ -38,6 +38,8 @@ export function addPart(song, after, opt) {
   }
   ms[0].sec = name;
   const start = Math.max(0, Math.min(song.m.length, after + 1));
+  // 맨 앞에 넣을 때 원래 첫 파트가 이름이 없으면 새 파트에 합쳐져 버리니 '처음'이라고 이름을 붙여 둠
+  if (start === 0 && song.m.length && !song.m[0].sec) song.m[0].sec = '처음';
   song.m.splice(start, 0, ...ms);
   return { start, n: ms.length, copied: !!src, replaced };
 }
