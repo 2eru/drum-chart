@@ -98,7 +98,7 @@ function mark(c, force) {
   if (ph && g && g.beats[c.b]) {
     const bb = g.beats[c.b], w = bb.w / (c.d || bb.d);
     ph.setAttribute('x', bb.x + c.p * w); ph.setAttribute('width', w);
-    ph.setAttribute('y', g.st - 46); ph.setAttribute('height', 140); ph.setAttribute('visibility', 'visible');
+    ph.setAttribute('y', g.st - 46); ph.setAttribute('height', 112); ph.setAttribute('visibility', 'visible');
   }
   $$('#grid .now').forEach(e => e.classList.remove('now'));
   if (c.m === sel) $$(`#grid .c[data-b="${c.b}"][data-p="${c.p}"]`).forEach(e => e.classList.add('now'));

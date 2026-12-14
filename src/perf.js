@@ -71,7 +71,7 @@ export function initPerf(h) {
     if (!g || !g.beats[c.b]) { ph.setAttribute('visibility', 'hidden'); return; }
     const bb = g.beats[c.b], w = bb.w / (c.d || bb.d);
     ph.setAttribute('x', bb.x + c.p * w); ph.setAttribute('width', w);
-    ph.setAttribute('y', g.st - 46); ph.setAttribute('height', 140); ph.setAttribute('visibility', 'visible');
+    ph.setAttribute('y', g.st - 46); ph.setAttribute('height', 112); ph.setAttribute('visibility', 'visible');
   }
 
   $('#perfb').addEventListener('click', () => show(true));

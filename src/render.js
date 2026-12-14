@@ -74,14 +74,16 @@ function beam(x1, x2, y, up) {
 }
 export const coda = (x, y) => `<circle cx="${x}" cy="${y}" r="6.5" class="ln" stroke-width="1.6"/><line x1="${x - 10}" x2="${x + 10}" y1="${y}" y2="${y}" class="ln" stroke-width="1.4"/><line x1="${x}" x2="${x}" y1="${y - 10}" y2="${y + 10}" class="ln" stroke-width="1.4"/>`;
 
-/** 한 박 안의 한 성부(1 손, 2 발) */
+/**
+ * 한 박 그리기. v: 0 = 손발 한 성부(기본 — 킥도 손과 같은 기둥에 묶고 쉼표·음표 길이를 함께 따짐), 1 손만, 2 발만(기둥 아래)
+ */
 function beat(m, bi, v, g, st, c, v1has) {
-  const bt = m.b[bi], d = bt.d, tup = isTuplet(d, c), up = v === 1, X = p => g.xOf(bi, p), it = [];
+  const bt = m.b[bi], d = bt.d, tup = isTuplet(d, c), up = v !== 2, X = p => g.xOf(bi, p), it = [];
   const pr = (p, len) => { const q = noteValue(len, d, c); it.push({ r: 1, p, len, beams: q.beams, dots: q.dots }); };
   const rc = (p, len) => { for (const L of chunks(len)) { pr(p, L); p += L; } };
   const ev = [];
   for (let p = 0; p < d; p++) {
-    const ns = INST.filter(i => i.v === v && bt.n[i.id][p]).map(i => { const x = bt.n[i.id][p]; return { i, dyn: x & 3, orn: x >> 2, y: st + i.pos * 5 }; });
+    const ns = INST.filter(i => (!v || i.v === v) && bt.n[i.id][p]).map(i => { const x = bt.n[i.id][p]; return { i, dyn: x & 3, orn: x >> 2, y: st + i.pos * 5 }; });
     if (ns.length) ev.push({ p, ns });
   }
   if (!ev.length) { if (up) { if (tup) pr(0, d); else rc(0, d); } }
@@ -230,7 +232,7 @@ export function score(song, W, opt = {}) {
     const ms = r.ms.map(q => song.m[q.mi]);
     r.up = ms.some(m => m.sec || m.cue || m.nav);
     r.dn = ms.some(m => m.dyn || m.hp);
-    r.top = y0; r.st = y0 + 62 + (r.up ? 30 : 0); r.h = r.st - y0 + (r.dn ? 130 : 112);
+    r.top = y0; r.st = y0 + 62 + (r.up ? 30 : 0); r.h = r.st - y0 + (r.dn ? 100 : 76);
     y0 += r.h;
   });
   let bg = '', fg = '';
@@ -274,7 +276,7 @@ export function score(song, W, opt = {}) {
         else fg += tx(e - 6, ay + 2, NAVT[m.nav], '24px ' + AF, 'end');
       }
       // 아래쪽 표기: 셈여림, 헤어핀
-      const dy = st + 104;
+      const dy = st + 74;
       let hx = mx + 10;
       if (m.dyn) { fg += tx(mx + 10, dy, m.dyn, DYF); hx += tw(m.dyn, DYF) + 8; }
       if (m.hp) {
@@ -285,8 +287,7 @@ export function score(song, W, opt = {}) {
       if (m.mode === 'sim') { const cx = (L + Rr) / 2, cy = st + 20; fg += `<path d="M${cx - 10} ${cy + 10}L${cx + 6} ${cy - 10}L${cx + 11} ${cy - 10}L${cx - 5} ${cy + 10}Z"/><circle cx="${cx - 6}" cy="${cy - 6}" r="3"/><circle cx="${cx + 7}" cy="${cy + 6}" r="3"/>`; }
       else if (m.mode === 'sl') beats.forEach(bt => { const x = bt.x + bt.w / 2, y = st + 20; fg += `<path d="M${x - 7} ${y + 7}L${x + 3} ${y - 7}L${x + 7} ${y - 7}L${x - 3} ${y + 7}Z"/>`; });
       else for (let b = 0; b < m.b.length; b++) {
-        const v1 = INST.some(i => i.v === 1 && m.b[b].n[i.id].some(Boolean));
-        fg += beat(m, b, 1, g, st, c) + beat(m, b, 2, g, st, c, v1);
+        fg += beat(m, b, 0, g, st, c);
       }
       // 다음 파트 미리보기는 흐리게 + "다음 →" 표시
       if (q.ghost) {
