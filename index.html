@@ -18,7 +18,7 @@
   <button id="tap" aria-label="탭 템포">탭</button>
   <button id="loop" class="tg" aria-pressed="true">반복</button>
   <button id="met" class="tg" aria-pressed="false">메트로놈</button>
-  <select id="rng" aria-label="재생 범위"><option value="all">전체 재생</option><option value="sel">선택 마디만</option></select>
+  <select id="rng" aria-label="재생 범위"><option value="from">선택 마디부터</option><option value="start">처음부터</option><option value="sel">선택 마디만</option></select>
   <button id="vbtn" class="tg" aria-pressed="false">영상</button>
   <button id="perfb">공연</button>
   <span class="sp"></span>
@@ -65,7 +65,7 @@
     </div>
     <div class="selbar" id="selbar" role="toolbar" aria-label="선택한 마디">
       <span class="sbl" id="sbl"></span>
-      <button id="rng" class="sb" title="누른 뒤 끝 마디를 누르면 범위 선택 (폰: 마디 길게 누르기, PC: Shift+클릭·드래그)">범위</button>
+      <button id="rmb" class="sb" title="누른 뒤 끝 마디를 누르면 범위 선택 (폰: 마디 길게 누르기, PC: Shift+클릭·드래그)">범위</button>
       <span class="sbv"></span>
       <button id="cpy" class="sb" title="Ctrl+C">복사</button><button id="cut" class="sb" title="Ctrl+X">잘라내기</button><button id="pst" class="sb" title="Ctrl+V — 선택 마디부터 덮어쓰기">붙여넣기</button><button id="ins" class="sb" title="Ctrl+Shift+V — 선택 범위 뒤에 새 마디로">끼워넣기</button>
       <span class="sbv"></span>

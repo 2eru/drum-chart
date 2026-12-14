@@ -74,3 +74,14 @@ test('파트: 첫 마디에 이름이 없으면 "처음", 이름이 하나도 �
   assert.deepEqual(parts({ m: [M(), M({ sec: 'B' })] }).map(p => p.name), ['처음', 'B']);
   assert.deepEqual(parts({ m: [M(), M(), M()] }), [{ name: '처음', start: 0, end: 2, n: 1 }]);
 });
+
+test('재생 범위: 선택 마디부터 / 처음부터 / 선택 범위만', () => {
+  const m = () => ({ rs: 0, re: 0, rc: 2, nav: '' });
+  const s = { range: 'from', m: [m(), m(), m(), m()] };
+  s.m[1].rs = 1; s.m[2].re = 1; // 1 |: 2 3 :| 4
+  assert.deepEqual(playOrder(s, 0), [0, 1, 2, 1, 2, 3]);
+  assert.deepEqual(playOrder(s, 2), [2, 1, 2, 3]);
+  s.range = 'start'; assert.deepEqual(playOrder(s, 2), [0, 1, 2, 1, 2, 3]);
+  s.range = 'sel'; assert.deepEqual(playOrder(s, 1, 3), [1, 2, 3]);
+  assert.deepEqual(playOrder(s, 2), [2]);
+});

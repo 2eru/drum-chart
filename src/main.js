@@ -31,7 +31,7 @@ const tsi = () => TS[S.ts];
 
 const player = createPlayer({
   song: () => S,
-  sel: () => sel,
+  sel: () => range()[0], to: () => range()[1], // 재생 시작·(선택 마디만일 때) 끝
   onMark: c => mark(c),
   onState: on => { if (!on) unmark(); ui(); if (perf && perf.open) perf.render(); },
 });
@@ -274,7 +274,7 @@ function selbar() {
   const [a, b] = range(), n = b - a + 1;
   $('#sbl').innerHTML = (n > 1 ? `${a + 1}~${b + 1}마디<small>${n}</small>` : `${a + 1}마디`) + (rmode && n === 1 ? '<small>→ 끝 마디</small>' : '');
   $('#selbar').classList.toggle('rg', rmode || n > 1);
-  $('#rng').classList.toggle('on', rmode);
+  $('#rmb').classList.toggle('on', rmode);
 }
 
 /**
@@ -308,7 +308,7 @@ pressable($('#score'), el => +el.dataset.m, startRange);
 pressable($('#tabs'), el => +el.dataset.m, startRange);
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) pick(+b.dataset.m, e.shiftKey); });
 $('#score').addEventListener('click', e => { const h = e.target.closest('.hit'); if (h) pick(+h.dataset.m, e.shiftKey); });
-$('#rng').addEventListener('click', () => { rmode = !rmode; if (!rmode) anc = null; refresh(); });
+$('#rmb').addEventListener('click', () => { rmode = !rmode; if (!rmode) anc = null; refresh(); });
 $('#sbx').addEventListener('click', clearSel);
 $('#grid').addEventListener('click', e => {
   const c = e.target.closest('.c');

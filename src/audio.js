@@ -87,7 +87,7 @@ export function createPlayer(h) {
   }
   function play() {
     init(); ac.resume();
-    ord = playOrder(h.song(), h.sel());
+    ord = playOrder(h.song(), h.sel(), h.to ? h.to() : h.sel());
     pos = { k: 0, b: 0, p: 0 }; nextT = ac.currentTime + 0.08; queue = []; playing = true;
     sched(); timer = setInterval(sched, 25); raf = requestAnimationFrame(tick);
     h.onState(true);

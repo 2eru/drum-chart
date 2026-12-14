@@ -35,9 +35,19 @@ export function noteValue(len, d, c) {
  * 재생할 마디 순서.
  * - 반복 |: :| 은 횟수만큼, D.S./D.C. 로 돌아간 뒤에는 반복을 건너뜀(관례)
  * - 두 번째 통과에서 To Coda → Coda 마디로, Fine 에서 끝
+ * range: 'from'(기본) 선택 마디부터 끝까지 / 'start' 처음부터 / 'sel' 선택한 마디(범위)만
  */
-export function playOrder(song, sel) {
-  if (song.range === 'sel') return [sel];
+export function playOrder(song, sel = 0, to = sel) {
+  if (song.range === 'sel') return Array.from({ length: Math.max(0, to - sel) + 1 }, (_, k) => sel + k);
+  const o = fullOrder(song);
+  if (song.range !== 'from' || !sel) return o;
+  // 선택 마디가 처음 나오는 곳부터 (반복·D.S. 진행은 그대로 이어감). 진행상 안 나오는 마디면 그 뒤 첫 마디부터
+  let k = o.indexOf(sel);
+  if (k < 0) k = o.findIndex(i => i > sel);
+  return k < 0 ? o : o.slice(k);
+}
+
+function fullOrder(song) {
   const M = song.m, n = M.length, o = [], pass = {};
   const seg = M.findIndex(m => m.nav === 'segno'), cd = M.findIndex(m => m.nav === 'coda');
   let i = 0, start = 0, guard = 0, second = false;

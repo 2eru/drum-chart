@@ -83,7 +83,7 @@ export function fromPre(P, ts, keep) {
 }
 
 export function newSong(bpm = 100) {
-  return { v: 2, title: '', feel: '', artist: '', memo: '', bpm, ts: '4/4', loop: true, metro: false, range: 'all', mpl: 8,
+  return { v: 2, title: '', feel: '', artist: '', memo: '', bpm, ts: '4/4', loop: true, metro: false, range: 'from', mpl: 8,
     m: [0, 1, 2, 3].map(() => blankMeasure('4/4')) };
 }
 
@@ -98,7 +98,7 @@ export function sample() {
   Object.assign(e, { sec: 'Chorus', cue: 'Shuffle feel', dyn: 'f', nav: 'segno' });
   Object.assign(f, { cue: 'Build', nav: 'fine' });
   return { v: 2, title: '샘플 그루브', feel: 'Medium Rock', artist: '', memo: '2절 끝나고 4마디 브레이크 → 코러스는 셔플 필로 전환',
-    bpm: 96, ts, loop: true, metro: false, range: 'all', mpl: 8, m: [a, b, c, d, e, f] };
+    bpm: 96, ts, loop: true, metro: false, range: 'from', mpl: 8, m: [a, b, c, d, e, f] };
 }
 
 /** 첫 버전(16칸 고정) 저장 형식 → v2 */
@@ -136,7 +136,7 @@ export function fix(o) {
     }),
   }));
   const out = { v: 2, title: str(o.title, 60), bpm: Math.min(240, Math.max(30, Math.round(+o.bpm * 10) / 10 || 96)), ts: o.ts,
-    loop: o.loop !== false, metro: !!o.metro, range: o.range === 'sel' ? 'sel' : 'all',
+    loop: o.loop !== false, metro: !!o.metro, range: o.range === 'sel' || o.range === 'start' ? o.range : 'from', // 옛 'all'은 기본(선택 마디부터)으로
     feel: str(o.feel, 40), artist: str(o.artist, 60), memo: str(o.memo, 1000), mpl: MPL.includes(o.mpl) ? o.mpl : 8, m };
   if (id) out.id = id;
   return out;
