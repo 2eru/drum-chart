@@ -1,8 +1,9 @@
-// 참고 영상 패널: 유튜브(직접 호스팅한 페이지에서만) 또는 내 영상 파일, 10초 이동, 속도, A-B 구간 반복
+// 참고 영상 패널: 유튜브(직접 호스팅한 페이지에서만) 또는 내 영상 파일, 5초 이동, 속도, A-B 구간 반복
 
 import { $, toast } from './dom.js';
 
 const V = { kind: null, yt: null, el: null };
+const SKIP = 5; // 되감기·앞으로 이동 초
 let vdrag = false, ytApi = null, keysOn = true, sample = { pt: 0, vt: 0 }, wrapCb = null;
 const ab = { a: null, b: null, on: false };
 
@@ -142,8 +143,8 @@ export function initVideo(key) {
   ['play', 'pause', 'loadedmetadata', 'ratechange'].forEach(ev => V.el.addEventListener(ev, vui));
   $('#vrate').addEventListener('change', e => vp.rate(+e.target.value));
   $('#vp').addEventListener('click', () => { vp.on() ? vp.pause() : vp.play(); setTimeout(vui, 150); });
-  $('#vb').addEventListener('click', () => { vp.seek(vp.t() - 10); setTimeout(vui, 100); });
-  $('#vn').addEventListener('click', () => { vp.seek(vp.t() + 10); setTimeout(vui, 100); });
+  $('#vb').addEventListener('click', () => { vp.seek(vp.t() - SKIP); setTimeout(vui, 100); });
+  $('#vn').addEventListener('click', () => { vp.seek(vp.t() + SKIP); setTimeout(vui, 100); });
   $('#vs').addEventListener('input', e => { vdrag = true; $('#vt').textContent = fmt((vp.d() * e.target.value) / 1000); });
   $('#vs').addEventListener('change', e => { vp.seek((vp.d() * e.target.value) / 1000); vdrag = false; setTimeout(vui, 100); });
 
@@ -172,12 +173,12 @@ export function initVideo(key) {
   const hdr = $('.top');
   const hro = new ResizeObserver(() => document.documentElement.style.setProperty('--hh', (getComputedStyle(hdr).position === 'sticky' ? hdr.offsetHeight : 0) + 'px'));
   hro.observe(hdr);
-  // PC: J/K/L (유튜브와 같은 키), A·B 지정은 [ ]
+  // PC: ←/→ 5초, J/K/L (유튜브와 같은 키), A·B 지정은 [ ]  (Shift+←/→는 마디 범위 선택에 양보)
   document.addEventListener('keydown', e => {
     if (!keysOn || !V.kind || e.ctrlKey || e.metaKey || e.target.closest('input:not([type=checkbox]),textarea,select')) return;
     const k = e.key.toLowerCase();
-    if (k === 'j') vp.seek(vp.t() - 10);
-    else if (k === 'l') vp.seek(vp.t() + 10);
+    if (k === 'j' || (k === 'arrowleft' && !e.shiftKey)) vp.seek(vp.t() - SKIP);
+    else if (k === 'l' || (k === 'arrowright' && !e.shiftKey)) vp.seek(vp.t() + SKIP);
     else if (k === 'k') { vp.on() ? vp.pause() : vp.play(); }
     else if (k === '[') $('#va').click();
     else if (k === ']') $('#vbb').click();

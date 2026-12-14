@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>드럼 악보</title>
-<meta name="claude:search" content="드럼 악보를 그리고 들어 보는 웹 에디터. 악기별 격자를 눌러 노트를 찍으면 위쪽 오선보에 드럼 기보법(손은 기둥 위, 발은 기둥 아래)으로 바로 그려진다. 박마다 8분·16분·셋잇단·6연음·32분 분할, 2/4·3/4·4/4·6/8·12/8 박자, 악센트·고스트노트·오픈 하이햇·플램·드래그·버즈, 반복 기호, 섹션·손글씨 메모·셈여림·D.S./Coda 같은 실제 드럼 차트 표기, PNG 저장, 여러 곡 저장, 영상 A-B 구간 반복과 탭 템포, 마디 추가와 복제, 패턴 프리셋, BPM 재생과 메트로놈을 지원하고, 유튜브 링크나 영상 파일을 위에 띄워 놓고 들으며 바로 채보할 수 있다(접으면 10초 이동·재생·재생바만 남음). 드럼 머신 스텝 시퀀서와 악보 편집기를 합친 형태로 휴대폰과 컴퓨터에서 모두 쓴다.">
+<meta name="claude:search" content="드럼 악보를 그리고 들어 보는 웹 에디터. 악기별 격자를 눌러 노트를 찍으면 위쪽 오선보에 드럼 기보법(손은 기둥 위, 발은 기둥 아래)으로 바로 그려진다. 박마다 8분·16분·셋잇단·6연음·32분 분할, 2/4·3/4·4/4·6/8·12/8 박자, 악센트·고스트노트·오픈 하이햇·플램·드래그·버즈, 반복 기호, 섹션·손글씨 메모·셈여림·D.S./Coda 같은 실제 드럼 차트 표기, PNG 저장, 여러 곡 저장, 영상 A-B 구간 반복과 탭 템포, 마디 추가와 복제, 패턴 프리셋, BPM 재생과 메트로놈을 지원하고, 유튜브 링크나 영상 파일을 위에 띄워 놓고 들으며 바로 채보할 수 있다(접으면 5초 이동·재생·재생바만 남음). 드럼 머신 스텝 시퀀서와 악보 편집기를 합친 형태로 휴대폰과 컴퓨터에서 모두 쓴다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
 <link rel="stylesheet" href="./src/styles.css">
@@ -40,9 +40,9 @@
   <div class="stage" id="stage"><div class="vmsg" id="vmsg">유튜브 링크를 넣고 열기를 누르세요</div><video id="vf" playsinline hidden></video></div>
   <div class="abr"><button id="va" class="abb" disabled>A 지정</button><button id="vbb" class="abb" disabled>B 지정</button><button id="vab" class="abb" aria-pressed="false" disabled>A-B 반복</button><button id="vabx" class="abb" disabled>지우기</button></div>
   <div class="ctl">
-    <button id="vb" aria-label="10초 뒤로" disabled><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/><text x="12" y="16" text-anchor="middle">10</text></svg></button>
+    <button id="vb" aria-label="5초 뒤로 (←)" disabled><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/><text x="12" y="16" text-anchor="middle">5</text></svg></button>
     <button id="vp" aria-label="재생" disabled><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
-    <button id="vn" aria-label="10초 앞으로" disabled><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/><text x="12" y="16" text-anchor="middle">10</text></svg></button>
+    <button id="vn" aria-label="5초 앞으로 (→)" disabled><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/><text x="12" y="16" text-anchor="middle">5</text></svg></button>
     <span class="tm" id="vt">0:00</span>
     <input id="vs" type="range" min="0" max="1000" value="0" aria-label="재생 위치" disabled>
     <span class="tm" id="vd">0:00</span>
@@ -153,7 +153,7 @@
   <datalist id="dl-sec"><option>Intro</option><option>A</option><option>B</option><option>C</option><option>D</option><option>Verse</option><option>Pre-Chorus</option><option>Chorus</option><option>Bridge</option><option>Interlude</option><option>Solo</option><option>Outro</option><option>Ending</option><option>인트로</option><option>간주</option><option>아웃트로</option></datalist>
   <datalist id="dl-cue"><option>브레이크</option><option>스톱</option><option>필인</option><option>히트</option><option>빌드업</option><option>타임</option><option>그루브</option><option>하프타임</option><option>더블타임</option><option>크래시</option><option>페이드아웃</option><option>Break</option><option>Stop</option><option>Fill</option><option>Hits</option><option>Build</option><option>Time</option><option>Groove</option><option>Half-time</option><option>Double-time</option><option>Tacet</option><option>4 on the floor</option><option>Cross-stick</option><option>Ride</option><option>Toms</option><option>w/ Bass</option><option>Rit.</option><option>Fermata</option><option>Count-in</option><option>Ad lib.</option></datalist>
   <div class="gw scroll"><div id="lock" class="lock" hidden><span>이 마디는 <b>%·슬래시 표시</b>라서 격자가 잠겨 있어요. 재생할 땐 앞에 노트로 적은 마디를 그대로 연주해요.</span><button id="unlock" class="btn">노트로 되돌리기</button></div><div id="grid"></div></div>
-  <p class="hint">박마다 위쪽 칸에서 분할(8분·16분·셋잇단·6연음·32분)을 고를 수 있어요. 세기와 장식음을 고른 뒤 칸을 누르면 찍히고, 같은 칸을 다시 누르면 지워져요. 장식음은 손으로 치는 악기에만 붙어요. 컴퓨터에선 Space 재생, ←/→ 마디 이동(Shift: 범위 선택), PageUp/PageDown 이전·다음 파트(페이지 넘김 페달도 됨), Ctrl+C/X/V 복사·잘라내기·붙여넣기(Shift+V 끼워넣기), Delete 비우기, Shift+Delete 마디 삭제, 악보 드래그·Shift+클릭 범위 선택(폰은 마디 길게 누르기), 파트 버튼 두 번 누르기 = 파트 전체 선택, Ctrl+Z 되돌리기, T 탭 템포, 영상은 J/K/L, [ ] 로 A·B 지정.</p>
+  <p class="hint">박마다 위쪽 칸에서 분할(8분·16분·셋잇단·6연음·32분)을 고를 수 있어요. 세기와 장식음을 고른 뒤 칸을 누르면 찍히고, 같은 칸을 다시 누르면 지워져요. 장식음은 손으로 치는 악기에만 붙어요. 컴퓨터에선 Space 재생, ←/→ 마디 이동(영상을 띄워 두면 영상 5초 이동, Shift: 범위 선택), PageUp/PageDown 이전·다음 파트(페이지 넘김 페달도 됨), Ctrl+C/X/V 복사·잘라내기·붙여넣기(Shift+V 끼워넣기), Delete 비우기, Shift+Delete 마디 삭제, 악보 드래그·Shift+클릭 범위 선택(폰은 마디 길게 누르기), 파트 버튼 두 번 누르기 = 파트 전체 선택, Ctrl+Z 되돌리기, T 탭 템포, 영상은 ←/→·J/L 5초 이동, K 재생, [ ] 로 A·B 지정.</p>
 </section>
 
 

@@ -6,7 +6,7 @@ import { score, neededWidth, SVGCSS, noteIcon, tw } from './render.js';
 import { createPlayer } from './audio.js';
 import { loadLib, readSong, writeSong, setCurrent, removeSong, sorted, allSongs } from './store.js';
 import { savePng, saveFile, safeName } from './export.js';
-import { initVideo } from './video.js';
+import { initVideo, videoClock } from './video.js';
 import { initRecorder } from './recorder.js';
 import { initDock } from './dock.js';
 import { initPip } from './pip.js';
@@ -582,6 +582,7 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); player.toggle(); }
   else if (e.key === 'PageDown') { e.preventDefault(); goPart(1); }
   else if (e.key === 'PageUp') { e.preventDefault(); goPart(-1); }
+  else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.shiftKey && videoClock.ready()) return; // 영상이 있으면 ←/→는 영상 5초 이동 (video.js)
   else if (e.key === 'ArrowRight') pick(Math.min(S.m.length - 1, sel + 1), e.shiftKey);
   else if (e.key === 'ArrowLeft') pick(Math.max(0, sel - 1), e.shiftKey);
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !String(getSelection())) { e.preventDefault(); doCopy(false); }
