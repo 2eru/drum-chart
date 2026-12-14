@@ -100,28 +100,33 @@ function beat(m, bi, v, g, st, c, v1has) {
   it.filter(x => x.r).forEach(r => { o += rest(r.beams, r.dots, X(r.p + (r.len - 1) / 2), st + 20); });
   const nt = it.filter(x => x.n);
   if (!nt.length) return o;
-  const ys = nt.flatMap(e => e.ns.map(n => n.y)), mb = Math.max(...nt.map(e => e.beams)), ext = Math.max(0, mb - 2) * 7.5, off = up ? 5 : -5;
-  const by = up ? Math.min(...ys, st + 10) - 30 - ext : Math.max(...ys, st + 30) + 30 + ext;
+  const off = up ? 5 : -5;
+  // 기둥 끝(e.t): 빔으로 묶인 묶음은 묶음 안 가장 높은 음표 기준으로 같이, 혼자인 음표(4분·깃발)는 제 길이만큼만.
+  // 그래서 킥만 있는 음표는 오선 위까지 길게 안 올라감
+  const tip = (es, mb) => { const ys = es.flatMap(e => e.ns.map(n => n.y)), ext = Math.max(0, mb - 2) * 7.5; return up ? Math.min(...ys) - 32 - ext : Math.max(...ys) + 32 + ext; };
+  { let g = []; const done = () => { if (g.length > 1) { const t = tip(g, Math.max(...g.map(e => e.beams))); g.forEach(e => { e.t = t; }); } else g.forEach(e => { e.t = tip([e], e.beams); }); g = []; };
+    it.forEach(x => { if (x.n && x.beams >= 1) g.push(x); else { done(); if (x.n) x.t = tip([x], x.beams); } }); done(); }
+  const by = up ? Math.min(...nt.map(e => e.t)) : Math.max(...nt.map(e => e.t)); // 셋잇단 괄호 높이용
   let stack = 0;
   nt.forEach(e => {
     const x = X(e.p), sx = x + off;
     e.ns.forEach(n => { o += head(n, x); });
     const yh = up ? Math.max(...e.ns.map(n => n.y)) : Math.min(...e.ns.map(n => n.y));
-    o += `<line x1="${sx}" x2="${sx}" y1="${yh}" y2="${by}" class="stem"/>`;
+    o += `<line x1="${sx}" x2="${sx}" y1="${yh}" y2="${e.t}" class="stem"/>`;
     if (e.dots) e.ns.forEach(n => { o += `<circle cx="${x + 10}" cy="${n.y - (n.i.pos % 2 === 0 ? 2.5 : 0)}" r="1.7"/>`; });
-    if (e.ns.some(n => n.orn === 3)) { const my = (yh + by) / 2 + (up ? 4 : -4); o += `<path d="M${sx - 3.5} ${my - 3}H${sx + 3.5}L${sx - 3.5} ${my + 3}H${sx + 3.5}" class="bz"/>`; }
-    let my = up ? by - 9 : by + 9, s = 0;
+    if (e.ns.some(n => n.orn === 3)) { const my = (yh + e.t) / 2 + (up ? 4 : -4); o += `<path d="M${sx - 3.5} ${my - 3}H${sx + 3.5}L${sx - 3.5} ${my + 3}H${sx + 3.5}" class="bz"/>`; }
+    let my = up ? Math.min(e.t, st) - 9 : Math.max(e.t, st + 40) + 9, s = 0; // 악센트는 오선 밖으로
     if (e.ns.some(n => n.i.open)) { o += `<circle cx="${x}" cy="${my}" r="3.2" class="ring"/>`; my += up ? -10 : 10; s++; }
     if (e.ns.some(n => n.dyn === 2)) { o += `<path d="M${x - 5} ${my - 3}L${x + 5} ${my}L${x - 5} ${my + 3}" class="acc"/>`; s++; }
     stack = Math.max(stack, s);
   });
   let seg = [];
   const flush = () => {
-    if (seg.length === 1) { const e = seg[0], sx = X(e.p) + off; for (let k = 0; k < e.beams; k++) o += flag(sx, by + (up ? 7 : -7) * k, up); }
+    if (seg.length === 1) { const e = seg[0], sx = X(e.p) + off; for (let k = 0; k < e.beams; k++) o += flag(sx, e.t + (up ? 7 : -7) * k, up); }
     else if (seg.length > 1) {
       const sxs = seg.map(e => X(e.p) + off);
-      for (let L = 1; L <= mb; L++) {
-        const y = by + (up ? 1 : -1) * (L - 1) * 7.5;
+      for (let L = 1, mb = Math.max(...seg.map(e => e.beams)); L <= mb; L++) {
+        const y = seg[0].t + (up ? 1 : -1) * (L - 1) * 7.5;
         seg.forEach((e, k) => {
           if (e.beams < L) return;
           const nx = seg[k + 1], pv = seg[k - 1];
