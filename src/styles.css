@@ -339,3 +339,19 @@ body.perfing .vid{z-index:50}
 
 .pact .pzv{min-width:76px;border:0;background:none;font:600 13px Archivo,"Noto Sans KR",sans-serif;color:#555;padding:0 4px}
 @media(max-width:700px){.pform{flex-basis:100%}.pact{width:100%;justify-content:flex-end}.pact button{height:36px;padding:0 10px}}
+
+/* 선택 바 */
+.selbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;margin:0 0 4px;padding:5px 6px;background:#faf8f4;border:1px solid #ece7df;border-radius:10px;overflow-x:auto;scrollbar-width:none;font:13px "Noto Sans KR",sans-serif}
+.selbar::-webkit-scrollbar{display:none}
+.selbar.rg{background:#fff1ee;border-color:#f3b9ae}
+.sbl{flex:none;font:700 13px Archivo,"Noto Sans KR",sans-serif;color:#222;padding:0 6px;white-space:nowrap}
+.sbl small{font-weight:500;color:#999;margin-left:3px}
+.sb{flex:none;height:30px;border:0;border-radius:7px;background:none;color:#333;padding:0 9px;font:500 13px "Noto Sans KR",sans-serif;cursor:pointer;white-space:nowrap}
+.sb:hover{background:#efeae2}
+.sb:disabled{color:#bbb;cursor:default;background:none}
+.sb.warn{color:#c42815}
+.sb.on{background:var(--acc);color:#fff}
+.sb.x{margin-left:auto;font-weight:700;color:#888}
+.sbv{flex:none;width:1px;height:18px;background:#e2dcd2;margin:0 2px}
+.selbar:not(.rg) .sb.x{visibility:hidden}
+#score{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

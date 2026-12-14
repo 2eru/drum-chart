@@ -185,6 +185,7 @@ function ui() {
   $("#annh").textContent = `${sel + 1}마디 · 파트 · 큐`;
   $('#tsl').dataset.r = anc == null ? '' : `${range()[0] + 1}~${range()[1] + 1}마디 선택 · `;
   $('#tempo').innerHTML = `${noteIcon(tsi().c)} = ${S.bpm}`;
+  selbar();
   $('#tsl').textContent = `${$('#tsl').dataset.r || ''}${S.ts} · ${S.m.length}마디`;
 }
 
@@ -253,14 +254,54 @@ $('#a-dyn').innerHTML = DYN.map(v => `<option value="${v}">${v || '없음'}</opt
 /* ---------- 편집 ---------- */
 $('#tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { dyn = +b.dataset.t; ui(); } });
 $('#orns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { orn = +b.dataset.o; ui(); } });
-/** 마디 고르기. Shift를 누르고 고르면 범위로 넓힘 */
+/** 마디 고르기. Shift(또는 범위 모드)로 고르면 범위로 넓힘 */
+let rmode = false; // 범위 모드: 폰에서 길게 누르거나 "범위" 버튼 → 다음 탭부터 범위 끝을 옮김
 function pick(i, extend) {
-  if (extend) { if (anc == null) anc = sel; } else anc = null;
+  if (extend || rmode) { if (anc == null) anc = sel; } else anc = null;
   sel = i;
   refresh();
 }
+function clearSel() { anc = null; rmode = false; refresh(); }
+function selbar() {
+  const [a, b] = range(), n = b - a + 1;
+  $('#sbl').innerHTML = (n > 1 ? `${a + 1}~${b + 1}마디<small>${n}</small>` : `${a + 1}마디`) + (rmode && n === 1 ? '<small>→ 끝 마디</small>' : '');
+  $('#selbar').classList.toggle('rg', rmode || n > 1);
+  $('#rng').classList.toggle('on', rmode);
+}
+
+/**
+ * 마디 누르기 동작을 붙임: 클릭 = 고르기, 길게 누르기(0.4초) = 범위 모드 시작,
+ * 마우스 드래그 = 범위 선택. key(el) → 마디 번호, long(i) → 길게 눌렀을 때 동작
+ */
+function pressable(box, key, long) {
+  let t = 0, st = null, eat = false, from = -1, dragged = false;
+  const off = () => { clearTimeout(t); st = null; };
+  box.addEventListener('pointerdown', e => {
+    const el = e.target.closest('[data-m],[data-i]'); if (!el || e.button) return;
+    st = { x: e.clientX, y: e.clientY }; from = key(el); dragged = eat = false;
+    t = setTimeout(() => { if (st) { eat = true; st = null; long(from); if (navigator.vibrate) navigator.vibrate(15); } }, 400);
+  });
+  box.addEventListener('pointermove', e => {
+    if (!st) return;
+    if (Math.hypot(e.clientX - st.x, e.clientY - st.y) > 10) {
+      if (e.pointerType !== 'mouse') { off(); return; } // 터치: 스크롤로 보고 취소
+      clearTimeout(t);
+      const el = document.elementFromPoint(e.clientX, e.clientY), h = el && box.contains(el) && el.closest('[data-m]');
+      if (h && +h.dataset.m !== (dragged ? sel : from)) { dragged = eat = true; anc = from; sel = +h.dataset.m; refresh(); }
+    }
+  });
+  // 누르는 동안 다시 그려져 click이 안 생길 수도 있으니, 먹을 click은 손 뗀 직후까지만 기다림
+  addEventListener('pointerup', () => { off(); if (eat) setTimeout(() => { eat = false; }, 60); }); box.addEventListener('pointercancel', off);
+  box.addEventListener('contextmenu', e => { if (eat || st) e.preventDefault(); });
+  box.addEventListener('click', e => { if (eat) { eat = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}
+const startRange = i => { sel = i; anc = null; rmode = true; refresh(); toast('범위 모드 — 끝 마디를 누르세요'); };
+pressable($('#score'), el => +el.dataset.m, startRange);
+pressable($('#tabs'), el => +el.dataset.m, startRange);
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) pick(+b.dataset.m, e.shiftKey); });
 $('#score').addEventListener('click', e => { const h = e.target.closest('.hit'); if (h) pick(+h.dataset.m, e.shiftKey); });
+$('#rng').addEventListener('click', () => { rmode = !rmode; if (!rmode) anc = null; refresh(); });
+$('#sbx').addEventListener('click', clearSel);
 $('#grid').addEventListener('click', e => {
   const c = e.target.closest('.c');
   if (!c) return;
@@ -306,13 +347,14 @@ function clearRange() {
   refresh();
 }
 $('#clr').addEventListener('click', clearRange);
-$('#del').addEventListener('click', () => {
-  const [a, b] = range();
+function delRange() {
+  const [a, b] = range(), n = b - a + 1;
   snap();
-  if (b - a + 1 >= S.m.length) { S.m = [blankMeasure(S.ts)]; } else S.m.splice(a, b - a + 1);
-  sel = Math.max(0, a - 1); anc = null;
-  refresh(); toast('삭제했어요 — 되돌리기로 복구할 수 있어요');
-});
+  if (n >= S.m.length) { S.m = [blankMeasure(S.ts)]; } else S.m.splice(a, n);
+  sel = Math.min(a, S.m.length - 1); anc = null; rmode = false;
+  refresh(); toast(`${n}마디를 삭제했어요 — 되돌리기로 복구할 수 있어요`);
+}
+$('#del').addEventListener('click', delRange);
 
 /* ---------- 복사·붙여넣기 (앱 안 클립보드, 다른 곡에서도 붙여넣기 가능) ---------- */
 const CK = 'drumchart-clip';
@@ -367,7 +409,10 @@ $('#ts').addEventListener('change', e => {
   if (r.moved || r.lost) toast(`박자를 바꾸면서 노트 ${r.moved}개가 옮겨지고 ${r.lost}개가 빠졌어요 — 되돌리기 가능`);
 });
 $('#png').addEventListener('click', () => savePng(S));
-$('#pbtns').addEventListener('click', e => { if (e.target.closest('#paddb')) { openAdd(e.target.closest('#paddb')); return; } const b = e.target.closest('.pb'); if (b) { const p = parts(S)[+b.dataset.i]; sel = p.start; anc = null; revealed = -1; refresh(); } });
+const selPart = i => { const p = parts(S)[i]; if (!p) return; sel = p.start; anc = p.end > p.start ? p.end : null; rmode = false; revealed = -1; refresh(); toast(`'${p.name}' ${p.end - p.start + 1}마디 전체 선택`); };
+pressable($('#pbtns'), el => +el.dataset.i, selPart);
+let lastPb = { i: -1, t: 0 }; // 버튼이 다시 그려져서 dblclick 이벤트 대신 두 번 누름을 직접 셈
+$('#pbtns').addEventListener('click', e => { if (e.target.closest('#paddb')) { openAdd(e.target.closest('#paddb')); return; } const b = e.target.closest('.pb'); if (b) { const i = +b.dataset.i, now = performance.now(); if (lastPb.i === i && now - lastPb.t < 400) { lastPb.i = -1; selPart(i); return; } lastPb = { i, t: now }; const p = parts(S)[+b.dataset.i]; sel = p.start; anc = null; rmode = false; revealed = -1; refresh(); } });
 $('#vmode').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   view = b.dataset.v; revealed = -1;
@@ -524,8 +569,9 @@ document.addEventListener('keydown', e => {
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !String(getSelection())) { e.preventDefault(); doCopy(false); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'x') { e.preventDefault(); doCopy(true); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { e.preventDefault(); doPaste(e.shiftKey); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && e.shiftKey) { e.preventDefault(); delRange(); }
   else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); clearRange(); }
-  else if (e.key === 'Escape' && anc != null) { anc = null; refresh(); }
+  else if (e.key === 'Escape' && (anc != null || rmode)) clearSel();
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
   else if (!e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 't') tap();

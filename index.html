@@ -63,6 +63,15 @@
       <div class="zoom" role="group" aria-label="악보 크기"><button id="zm" aria-label="악보 작게">−</button><span id="zv">100%</span><button id="zp" aria-label="악보 크게">+</button></div>
       <button id="pdup" class="pdup" title="지금 파트를 통째로 바로 뒤에 복제">파트 복제</button>
     </div>
+    <div class="selbar" id="selbar" role="toolbar" aria-label="선택한 마디">
+      <span class="sbl" id="sbl"></span>
+      <button id="rng" class="sb" title="누른 뒤 끝 마디를 누르면 범위 선택 (폰: 마디 길게 누르기, PC: Shift+클릭·드래그)">범위</button>
+      <span class="sbv"></span>
+      <button id="cpy" class="sb" title="Ctrl+C">복사</button><button id="cut" class="sb" title="Ctrl+X">잘라내기</button><button id="pst" class="sb" title="Ctrl+V — 선택 마디부터 덮어쓰기">붙여넣기</button><button id="ins" class="sb" title="Ctrl+Shift+V — 선택 범위 뒤에 새 마디로">끼워넣기</button>
+      <span class="sbv"></span>
+      <button id="dup" class="sb" title="선택 범위를 바로 뒤에 복제">복제</button><button id="clr" class="sb" title="Delete — 마디는 두고 내용만 지움">비우기</button><button id="del" class="sb warn" title="Shift+Delete — 마디 자체를 없앰">삭제</button>
+      <button id="sbx" class="sb x" title="범위 해제 (Esc)" aria-label="범위 해제">✕</button>
+    </div>
     <div id="padd" class="padd" hidden role="dialog" aria-label="파트 추가">
       <input id="pan" list="dl-sec" placeholder="파트 이름 (Verse, Chorus…)" maxlength="30" autocomplete="off">
       <label id="pacl" class="pac" hidden><input type="checkbox" id="pac" checked> <span id="pact"></span></label>
@@ -104,10 +113,7 @@
     <label class="lbl">분할 <select id="alld" class="btn"></select></label>
     <label class="lbl" title="PC 기준. 폰은 최대 4마디로 화면에 맞춰 자동">한 줄 <select id="mpl" class="btn" aria-label="한 줄 마디 수 (PC 기준, 폰은 자동)"><option value="2">2마디</option><option value="4">4마디</option><option value="8">8마디</option><option value="auto">화면에 맞춤</option></select></label>
     <span class="vl"></span>
-    <button id="add" class="btn">+ 마디</button><button id="dup" class="btn">복제</button><button id="clr" class="btn">비우기</button><button id="del" class="btn">삭제</button>
-    </div>
-    <div class="bar">
-      <button id="cpy" class="btn" title="Ctrl+C">복사</button><button id="cut" class="btn" title="Ctrl+X">잘라내기</button><button id="pst" class="btn" title="Ctrl+V">붙여넣기</button><button id="ins" class="btn" title="Ctrl+Shift+V">뒤에 끼워넣기</button>
+    <button id="add" class="btn">+ 마디</button>
     </div>
   </div>
   <div class="pn ann" data-p="ann" hidden>
@@ -147,7 +153,7 @@
   <datalist id="dl-sec"><option>Intro</option><option>A</option><option>B</option><option>C</option><option>D</option><option>Verse</option><option>Pre-Chorus</option><option>Chorus</option><option>Bridge</option><option>Interlude</option><option>Solo</option><option>Outro</option><option>Ending</option><option>인트로</option><option>간주</option><option>아웃트로</option></datalist>
   <datalist id="dl-cue"><option>브레이크</option><option>스톱</option><option>필인</option><option>히트</option><option>빌드업</option><option>타임</option><option>그루브</option><option>하프타임</option><option>더블타임</option><option>크래시</option><option>페이드아웃</option><option>Break</option><option>Stop</option><option>Fill</option><option>Hits</option><option>Build</option><option>Time</option><option>Groove</option><option>Half-time</option><option>Double-time</option><option>Tacet</option><option>4 on the floor</option><option>Cross-stick</option><option>Ride</option><option>Toms</option><option>w/ Bass</option><option>Rit.</option><option>Fermata</option><option>Count-in</option><option>Ad lib.</option></datalist>
   <div class="gw scroll"><div id="lock" class="lock" hidden><span>이 마디는 <b>%·슬래시 표시</b>라서 격자가 잠겨 있어요. 재생할 땐 앞에 노트로 적은 마디를 그대로 연주해요.</span><button id="unlock" class="btn">노트로 되돌리기</button></div><div id="grid"></div></div>
-  <p class="hint">박마다 위쪽 칸에서 분할(8분·16분·셋잇단·6연음·32분)을 고를 수 있어요. 세기와 장식음을 고른 뒤 칸을 누르면 찍히고, 같은 칸을 다시 누르면 지워져요. 장식음은 손으로 치는 악기에만 붙어요. 컴퓨터에선 Space 재생, ←/→ 마디 이동(Shift: 범위 선택), PageUp/PageDown 이전·다음 파트(페이지 넘김 페달도 됨), Ctrl+C/X/V 복사·잘라내기·붙여넣기(Shift+V 끼워넣기), Delete 비우기, Ctrl+Z 되돌리기, T 탭 템포, 영상은 J/K/L, [ ] 로 A·B 지정.</p>
+  <p class="hint">박마다 위쪽 칸에서 분할(8분·16분·셋잇단·6연음·32분)을 고를 수 있어요. 세기와 장식음을 고른 뒤 칸을 누르면 찍히고, 같은 칸을 다시 누르면 지워져요. 장식음은 손으로 치는 악기에만 붙어요. 컴퓨터에선 Space 재생, ←/→ 마디 이동(Shift: 범위 선택), PageUp/PageDown 이전·다음 파트(페이지 넘김 페달도 됨), Ctrl+C/X/V 복사·잘라내기·붙여넣기(Shift+V 끼워넣기), Delete 비우기, Shift+Delete 마디 삭제, 악보 드래그·Shift+클릭 범위 선택(폰은 마디 길게 누르기), 파트 버튼 두 번 누르기 = 파트 전체 선택, Ctrl+Z 되돌리기, T 탭 템포, 영상은 J/K/L, [ ] 로 A·B 지정.</p>
 </section>
 
 
