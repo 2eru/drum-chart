@@ -149,7 +149,11 @@ const gro = new ResizeObserver(() => fitGrid());
 gro.observe($('.ed>.gw'));
 
 function tabs() {
-  $('#tabs').innerHTML = S.m.map((m, i) => `<button class="tab${i === sel ? ' on' : ''}${anc != null && i >= range()[0] && i <= range()[1] ? ' in' : ''}" data-m="${i}" aria-label="${i + 1}마디">${m.br ? '↵' : ''}${m.rs ? '|:' : ''}${i + 1}${m.mode === 'sim' ? ' %' : m.mode === 'sl' ? ' /' : ''}${m.re ? ':|' : ''}</button>`).join('');
+  const tab = (m, i) => `<button class="tab${i === sel ? ' on' : ''}${anc != null && i >= range()[0] && i <= range()[1] ? ' in' : ''}" data-m="${i}" aria-label="${i + 1}마디">${m.br ? '↵' : ''}${m.rs ? '|:' : ''}${i + 1}${m.mode === 'sim' ? ' %' : m.mode === 'sl' ? ' /' : ''}${m.re ? ':|' : ''}</button>`;
+  // 파트마다 상자로 묶음 (이름 없는 곡이면 상자 없이)
+  const ps = parts(S), pi = partOf(ps, sel);
+  $('#tabs').innerHTML = ps.length < 2 && !S.m[0].sec ? S.m.map(tab).join('')
+    : ps.map((p, k) => `<div class="tg${k === pi ? ' on' : ''}"><span class="tgl">${esc(p.name)}${p.n > 1 ? String(p.n).split('').map(d => SUB[d]).join('') : ''}</span>${S.m.slice(p.start, p.end + 1).map((m, j) => tab(m, p.start + j)).join('')}</div>`).join('');
   const on = $('#tabs .on'), tb = $('#tabs');
   if (on) { const l = on.offsetLeft - tb.offsetLeft; if (l < tb.scrollLeft || l + on.offsetWidth > tb.scrollLeft + tb.clientWidth) tb.scrollLeft = l - 8; }
 }
