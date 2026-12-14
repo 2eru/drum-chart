@@ -104,10 +104,6 @@
   </div>
   <div class="pn" data-p="note">
     <div class="bar">
-    <div class="seg" id="tools" aria-label="세기"><button data-t="1">일반</button><button data-t="2">악센트 &gt;</button><button data-t="3">고스트 ( )</button></div>
-    <div class="seg" id="orns" aria-label="장식음"><button data-o="0">장식 없음</button><button data-o="1">플램 F</button><button data-o="2">드래그 D</button><button data-o="3">버즈 Z</button></div>
-    </div>
-    <div class="bar">
     <label class="lbl">패턴 <select id="pre" class="btn"></select></label>
     <label class="lbl">박자 <select id="ts" class="btn"><option>2/4</option><option>3/4</option><option>4/4</option><option>6/8</option><option>12/8</option></select></label>
     <label class="lbl">분할 <select id="alld" class="btn"></select></label>
@@ -152,7 +148,11 @@
   <div id="tsplit" class="vsplit tsplit" role="separator" aria-orientation="vertical" tabindex="0" aria-label="도구와 격자 너비 조절 (끌기, 더블클릭은 기본값, ←→ 키)" title="끌어서 너비 조절 · 더블클릭: 기본값"></div>
   <datalist id="dl-sec"><option>Intro</option><option>A</option><option>B</option><option>C</option><option>D</option><option>Verse</option><option>Pre-Chorus</option><option>Chorus</option><option>Bridge</option><option>Interlude</option><option>Solo</option><option>Outro</option><option>Ending</option><option>인트로</option><option>간주</option><option>아웃트로</option></datalist>
   <datalist id="dl-cue"><option>브레이크</option><option>스톱</option><option>필인</option><option>히트</option><option>빌드업</option><option>타임</option><option>그루브</option><option>하프타임</option><option>더블타임</option><option>크래시</option><option>페이드아웃</option><option>Break</option><option>Stop</option><option>Fill</option><option>Hits</option><option>Build</option><option>Time</option><option>Groove</option><option>Half-time</option><option>Double-time</option><option>Tacet</option><option>4 on the floor</option><option>Cross-stick</option><option>Ride</option><option>Toms</option><option>w/ Bass</option><option>Rit.</option><option>Fermata</option><option>Count-in</option><option>Ad lib.</option></datalist>
-  <div class="gw scroll"><div id="lock" class="lock" hidden><span>이 마디는 <b>%·슬래시 표시</b>라서 격자가 잠겨 있어요. 재생할 땐 앞에 노트로 적은 마디를 그대로 연주해요.</span><button id="unlock" class="btn">노트로 되돌리기</button></div><div id="grid"></div></div>
+  <div class="gw scroll"><div class="gm"><div id="lock" class="lock" hidden><span>이 마디는 <b>%·슬래시 표시</b>라서 격자가 잠겨 있어요. 재생할 땐 앞에 노트로 적은 마디를 그대로 연주해요.</span><button id="unlock" class="btn">노트로 되돌리기</button></div><div id="grid"></div></div>
+    <div class="mods" aria-label="찍을 노트의 세기·장식음">
+      <div class="seg" id="tools" aria-label="세기"><button data-t="1">일반</button><button data-t="2">악센트 &gt;</button><button data-t="3">고스트 ( )</button></div>
+      <div class="seg" id="orns" aria-label="장식음"><button data-o="0">장식 없음</button><button data-o="1">플램 F</button><button data-o="2">드래그 D</button><button data-o="3">버즈 Z</button></div>
+    </div></div>
   <p class="hint">박마다 위쪽 칸에서 분할(8분·16분·셋잇단·6연음·32분)을 고를 수 있어요. 세기와 장식음을 고른 뒤 칸을 누르면 찍히고, 같은 칸을 다시 누르면 지워져요. 장식음은 손으로 치는 악기에만 붙어요. 컴퓨터에선 Space 재생, ←/→ 마디 이동(영상을 띄워 두면 영상 5초 이동, Shift: 범위 선택), PageUp/PageDown 이전·다음 파트(페이지 넘김 페달도 됨), Ctrl+C/X/V 복사·잘라내기·붙여넣기(Shift+V 끼워넣기), Delete 비우기, Shift+Delete 마디 삭제, 악보 드래그·Shift+클릭 범위 선택(폰은 마디 길게 누르기), 파트 버튼 두 번 누르기 = 파트 전체 선택, Ctrl+Z 되돌리기, T 탭 템포, 영상은 ←/→·J/L 5초 이동, K 재생, [ ] 로 A·B 지정.</p>
 </section>
 

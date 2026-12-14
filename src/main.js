@@ -135,11 +135,11 @@ function grid() {
  */
 const PC = window.matchMedia("(min-width:1000px) and (min-height:600px)"); // PC 도크 레이아웃 기준 (이보다 좁으면 악보를 축소해서 보여 줌)
 function fitGrid() {
-  const g = $('#grid'), gw = $('.ed>.gw');
+  const g = $('#grid'), gw = $('.gm');
   if (!PC.matches) { g.style.removeProperty('--gcw'); g.style.removeProperty('--gch'); return; }
   const m = S.m[sel], cols = m.b.reduce((a, b) => a + b.d, 0), nb = m.b.length, rows = INST.length;
   const lock = $('#lock').hidden ? 0 : $('#lock').offsetHeight;
-  const W = gw.clientWidth - 16, H = gw.clientHeight - 12 - lock;
+  const W = gw.clientWidth - 6, H = gw.clientHeight - 12 - lock;
   const cwMax = (W - 84 - nb * 10 - (cols - nb) * 3) / cols;  // 폭이 허락하는 칸 너비
   const chMax = (H - 46 - 4 - (rows - 1) * 3) / rows;          // 높이가 허락하는 칸 높이 (위 분할·박 표시 줄 제외)
   let ch = Math.min(chMax, 40);

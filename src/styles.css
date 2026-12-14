@@ -86,7 +86,10 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .lbl{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
 .lbl[hidden]{display:none}
 .vl{width:1px;height:28px;background:var(--line)}
-.gw{background:var(--pan);border-radius:14px;padding:10px 12px 12px 0}
+.gw{background:var(--pan);border-radius:14px;padding:10px 12px 12px 0;display:flex;flex-direction:column;align-items:flex-start}
+/* 세기·장식음: 패드 바로 옆 (폰은 패드 위 한 줄, 가로 스크롤해도 제자리) */
+.mods{order:-1;position:sticky;left:0;display:flex;gap:6px;flex-wrap:wrap;width:calc(100vw - 48px);max-width:640px;padding:0 0 8px 12px;box-sizing:border-box}
+.mods .seg button{height:32px;padding:0 9px;font-size:13px}
 .row{display:flex;align-items:center;width:max-content}
 .row+.row{margin-top:4px}.row.v2{margin-top:12px}
 .lab{position:sticky;left:0;z-index:1;background:var(--pan);width:98px;flex:none;padding:0 8px 0 12px;font-size:13px;font-weight:500;line-height:1.2}
@@ -211,7 +214,11 @@ body.recording .gw{box-shadow:inset 0 0 0 2px var(--acc)}
   .pn .vl{display:none}
   .pn .bar>.btn{flex:1 1 auto}
   .pn .keys{gap:4px 8px}
-  .ed>.gw{grid-column:3;grid-row:2;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:6px 10px 6px 0}
+  .ed>.gw{grid-column:3;grid-row:2;min-height:0;overflow:hidden;display:flex;flex-direction:row;align-items:stretch;padding:6px 10px 6px 0}
+  .gm{flex:1;min-width:0;display:flex;flex-direction:column}
+  .mods{position:static;order:1;flex:none;width:92px;max-width:none;flex-direction:column;flex-wrap:nowrap;justify-content:center;gap:10px;padding:0 0 0 8px;border-left:1px solid var(--line);margin-left:6px}
+  .mods .seg{display:flex;flex-direction:column;width:100%;padding:3px}
+  .mods .seg button{width:100%;height:auto;min-height:24px;flex:1 1 0;padding:0 4px;font-size:12.5px;white-space:nowrap}
   /* 격자 칸 크기는 JS(fitGrid)가 도크 공간에 맞춰 정함. 가로:세로 비율을 제한해서 납작해지지 않게, 남는 공간에선 가운데 */
   #grid{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center}
   #grid .row{flex:none;width:auto;align-items:stretch;margin-top:3px}
