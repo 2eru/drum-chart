@@ -70,11 +70,15 @@ function draw() {
 /** 파트 버튼 줄 */
 const SUB = '₀₁₂₃₄₅₆₇₈₉';
 function partBar(ps, pi) {
-  $('#pbtns').innerHTML = ps.map((p, i) => `<button class="pb${i === pi ? ' on' : ''}" data-i="${i}" title="${p.start + 1}~${p.end + 1}마디">${esc(p.name)}${p.n > 1 ? String(p.n).split('').map(d => SUB[d]).join('') : ''}<small>${p.end - p.start + 1}</small></button>`).join('') + '<button class="padd-b" id="paddb" title="파트 추가" aria-label="파트 추가">+</button>';
+  // 파트 추가 중(slot)이면 맨 앞·파트 사이·맨 끝에 끼워 넣을 틈(＋)을 펼침. data-after = 그 뒤에 넣을 마디
+  const slot = (after, label) => slotting ? `<button class="pslot${after === addAfter && !$('#padd').hidden ? ' on' : ''}" data-after="${after}" aria-label="${label}에 추가">＋</button>` : '';
+  $('#pbtns').innerHTML = slot(-1, '맨 앞') + ps.map((p, i) => `<button class="pb${i === pi ? ' on' : ''}" data-i="${i}" title="${p.start + 1}~${p.end + 1}마디">${esc(p.name)}${p.n > 1 ? String(p.n).split('').map(d => SUB[d]).join('') : ''}<small>${p.end - p.start + 1}</small></button>` + slot(p.end, `${p.name} 뒤`)).join('')
+    + `<button class="padd-b${slotting ? ' on' : ''}" id="paddb" title="${slotting ? '취소' : '파트 추가 — 누른 뒤 넣을 자리를 고르세요'}" aria-label="파트 추가">${slotting ? '✕' : '+'}</button>`;
+  $('#pbar').classList.toggle('slotting', slotting);
   const on = $('#pbtns .on'), pb = $('#pbtns');
   if (on && (on.offsetLeft < pb.scrollLeft || on.offsetLeft + on.offsetWidth > pb.scrollLeft + pb.clientWidth)) pb.scrollLeft = on.offsetLeft - 40;
   $$('#vmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
-  $('#pbar').classList.toggle('one', ps.length < 2);
+  $('#pbar').classList.toggle('one', ps.length < 2 && !S.m[0].sec);
 }
 function goPart(d) {
   const ps = parts(S), i = Math.max(0, Math.min(ps.length - 1, partOf(ps, sel) + d));
@@ -153,7 +157,7 @@ function tabs() {
   // 파트마다 상자로 묶음 (이름 없는 곡이면 상자 없이)
   const ps = parts(S), pi = partOf(ps, sel);
   $('#tabs').innerHTML = ps.length < 2 && !S.m[0].sec ? S.m.map(tab).join('')
-    : ps.map((p, k) => `<div class="tg${k === pi ? ' on' : ''}"><span class="tgl">${esc(p.name)}${p.n > 1 ? String(p.n).split('').map(d => SUB[d]).join('') : ''}</span>${S.m.slice(p.start, p.end + 1).map((m, j) => tab(m, p.start + j)).join('')}</div>`).join('');
+    : ps.map((p, k) => `<div class="mgrp${k === pi ? ' on' : ''}"><span class="tgl">${esc(p.name)}${p.n > 1 ? String(p.n).split('').map(d => SUB[d]).join('') : ''}</span>${S.m.slice(p.start, p.end + 1).map((m, j) => tab(m, p.start + j)).join('')}</div>`).join('');
   const on = $('#tabs .on'), tb = $('#tabs');
   if (on) { const l = on.offsetLeft - tb.offsetLeft; if (l < tb.scrollLeft || l + on.offsetWidth > tb.scrollLeft + tb.clientWidth) tb.scrollLeft = l - 8; }
 }
@@ -416,7 +420,7 @@ $('#png').addEventListener('click', () => savePng(S));
 const selPart = i => { const p = parts(S)[i]; if (!p) return; sel = p.start; anc = p.end > p.start ? p.end : null; rmode = false; revealed = -1; refresh(); toast(`'${p.name}' ${p.end - p.start + 1}마디 전체 선택`); };
 pressable($('#pbtns'), el => +el.dataset.i, selPart);
 let lastPb = { i: -1, t: 0 }; // 버튼이 다시 그려져서 dblclick 이벤트 대신 두 번 누름을 직접 셈
-$('#pbtns').addEventListener('click', e => { if (e.target.closest('#paddb')) { openAdd(e.target.closest('#paddb')); return; } const b = e.target.closest('.pb'); if (b) { const i = +b.dataset.i, now = performance.now(); if (lastPb.i === i && now - lastPb.t < 400) { lastPb.i = -1; selPart(i); return; } lastPb = { i, t: now }; const p = parts(S)[+b.dataset.i]; sel = p.start; anc = null; rmode = false; revealed = -1; refresh(); } });
+$('#pbtns').addEventListener('click', e => { if (e.target.closest('#paddb')) { addBtn(); return; } const sl = e.target.closest('.pslot'); if (sl) { openAdd(sl, +sl.dataset.after); return; } if (slotting) setSlot(false); const b = e.target.closest('.pb'); if (b) { const i = +b.dataset.i, now = performance.now(); if (lastPb.i === i && now - lastPb.t < 400) { lastPb.i = -1; selPart(i); return; } lastPb = { i, t: now }; const p = parts(S)[+b.dataset.i]; sel = p.start; anc = null; rmode = false; revealed = -1; refresh(); } });
 $('#vmode').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   view = b.dataset.v; revealed = -1;
@@ -441,25 +445,33 @@ function addSync() {
   $('.pnum').classList.toggle('off', cp);
   $('#phint').textContent = cp ? '그대로 복사한 뒤 다른 부분만 고치세요' : '첫 마디 + 나머지는 %로 채워요';
 }
-function openAdd(btn) {
+let slotting = false, addAfter = -1;
+const barNow = () => { const ps = parts(S); partBar(ps, partOf(ps, sel)); };
+function setSlot(on) { slotting = on; if (!on) $('#padd').hidden = true; barNow(); }
+/** 끝의 + : 1단계로 틈을 펼침(다시 누르면 취소). 이름 붙은 파트가 없는 새 곡이면 고를 자리가 없으니 바로 팝업 */
+function addBtn() {
+  if ($('#pbar').classList.contains('one')) { openAdd($('#paddb'), S.m.length - 1); return; }
+  setSlot(!slotting);
+}
+function openAdd(btn, after) {
+  addAfter = after;
   const d = $('#padd'), r = btn.getBoundingClientRect();
-  const ps = parts(S), pi = partOf(ps, sel), nm = p => esc(p.name) + (p.n > 1 ? String(p.n).split('').map(d => SUB[d]).join('') : '');
-  // 위치: 맨 앞 / 각 파트 뒤 — 기본은 지금 보고 있는 파트 뒤
-  $('#pwh').innerHTML = `<option value="-1">맨 앞</option>` + ps.map((p, i) => `<option value="${p.end}"${i === pi ? ' selected' : ''}>${nm(p)} 뒤${i < ps.length - 1 ? ` (${nm(ps[i + 1])} 앞)` : ' (맨 끝)'}</option>`).join('');
   $('#pan').value = ''; $('#pac').checked = true; addSync();
+  $$('#pbtns .pslot').forEach(x => x.classList.toggle('on', x === btn));
   d.hidden = false;
   const w = d.offsetWidth, h = d.offsetHeight;
   d.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
   d.style.top = (r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
   $('#pan').focus();
 }
-const closeAdd = () => { $('#padd').hidden = true; };
+const closeAdd = () => { $('#padd').hidden = true; if (slotting) setSlot(false); };
 function doAdd() {
   const name = $('#pan').value.trim();
   if (!name) { $('#pan').focus(); toast('파트 이름을 적어 주세요'); return; }
   if (player.playing) player.stop();
   snap();
-  const r = addPart(S, +$('#pwh').value, { name, n: addN, copy: $('#pac').checked });
+  slotting = false;
+  const r = addPart(S, addAfter, { name, n: addN, copy: $('#pac').checked });
   sel = r.start; anc = null; revealed = -1; closeAdd(); refresh();
   if (view === 'part') $('.sheet').scrollTop = 0;
   toast(r.copied ? `'${name}' ${r.n}마디를 복사해서 추가했어요` : `'${name}' ${r.n}마디 추가 — 첫 마디에 그루브를 찍으세요`);
@@ -476,7 +488,7 @@ $('#padd').addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); if (e.target.id === 'pnn') setN(e.target.value); doAdd(); }
   if (e.key === 'Escape') { e.stopPropagation(); closeAdd(); }
 });
-document.addEventListener('pointerdown', e => { if (!$('#padd').hidden && !e.target.closest('#padd,#paddb')) closeAdd(); });
+document.addEventListener('pointerdown', e => { if ((slotting || !$('#padd').hidden) && !e.target.closest('#padd,#paddb,.pslot')) closeAdd(); });
 
 /* ---------- 곡 목록 ---------- */
 const ago = t => {
@@ -577,6 +589,7 @@ document.addEventListener('keydown', e => {
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { e.preventDefault(); doPaste(e.shiftKey); }
   else if ((e.key === 'Delete' || e.key === 'Backspace') && e.shiftKey) { e.preventDefault(); delRange(); }
   else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); clearRange(); }
+  else if (e.key === 'Escape' && slotting) setSlot(false);
   else if (e.key === 'Escape' && (anc != null || rmode)) clearSel();
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }

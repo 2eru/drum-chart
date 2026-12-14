@@ -70,12 +70,12 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .ed{margin-top:18px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
 .tabs{display:flex;gap:6px;max-width:100%;padding:2px}
-.tabs:has(.tg){gap:8px;padding-top:10px}
-.tg{position:relative;flex:none;display:flex;gap:4px;padding:12px 5px 5px;border:1.5px solid var(--line);border-radius:10px}
-.tg.on{border-color:var(--ink)}
+.tabs:has(.mgrp){gap:8px;padding-top:10px}
+.mgrp{position:relative;flex:none;display:flex;gap:4px;padding:12px 5px 5px;border:1.5px solid var(--line);border-radius:10px}
+.mgrp.on{border-color:var(--ink)}
 .tgl{position:absolute;top:-9px;left:8px;padding:0 5px;background:var(--bg);font:700 12px Archivo,"Noto Sans KR",sans-serif;color:var(--mut);white-space:nowrap;line-height:16px}
-.tg.on .tgl{color:var(--ink)}
-.tg .tab{min-width:38px;height:36px}
+.mgrp.on .tgl{color:var(--ink)}
+.mgrp .tab{min-width:38px;height:36px}
 .tab{flex:none;min-width:42px;height:40px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--pan);font:700 15px Archivo,sans-serif}
 .tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tab.pl{box-shadow:inset 0 -3px 0 var(--acc)}
@@ -362,5 +362,9 @@ body.perfing .vid{z-index:50}
 .sbv{flex:none;width:1px;height:18px;background:#e2dcd2;margin:0 2px}
 .selbar:not(.rg) .sb.x{visibility:hidden}
 #score{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.pwh{display:flex;align-items:center;gap:8px;font-size:13px;color:#555}
-.pwh select{flex:1;height:34px;border:1px solid #d8d2c8;border-radius:8px;padding:0 8px;font:500 14px Archivo,"Noto Sans KR",sans-serif;background:#fff}
+/* 파트 추가: 끼워 넣을 틈 */
+.pslot{flex:none;width:28px;height:32px;border:1.5px dashed var(--acc);border-radius:6px;background:#fff1ee;color:var(--acc);font:700 16px Archivo,sans-serif;cursor:pointer;animation:slotin .15s ease-out}
+.pslot:hover,.pslot.on{background:var(--acc);color:#fff;border-style:solid}
+@keyframes slotin{from{width:0;opacity:0}}
+.padd-b.on{border-style:solid;border-color:var(--acc);background:var(--acc);color:#fff}
+.pbar.slotting .pb{opacity:.55}
