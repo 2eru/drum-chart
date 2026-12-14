@@ -12,6 +12,7 @@ import { initDock } from './dock.js';
 import { initPip } from './pip.js';
 import { copyMeasures, pasteOver, pasteInsert, readClip } from './clip.js';
 import { initPerf } from './perf.js';
+import { addPart, findPart, MAXN } from './part.js';
 import { $, $$, esc, toast } from './dom.js';
 
 /* ---------- 상태 ---------- */
@@ -69,7 +70,7 @@ function draw() {
 /** 파트 버튼 줄 */
 const SUB = '₀₁₂₃₄₅₆₇₈₉';
 function partBar(ps, pi) {
-  $('#pbtns').innerHTML = ps.map((p, i) => `<button class="pb${i === pi ? ' on' : ''}" data-i="${i}" title="${p.start + 1}~${p.end + 1}마디">${esc(p.name)}${p.n > 1 ? String(p.n).split('').map(d => SUB[d]).join('') : ''}<small>${p.end - p.start + 1}</small></button>`).join('');
+  $('#pbtns').innerHTML = ps.map((p, i) => `<button class="pb${i === pi ? ' on' : ''}" data-i="${i}" title="${p.start + 1}~${p.end + 1}마디">${esc(p.name)}${p.n > 1 ? String(p.n).split('').map(d => SUB[d]).join('') : ''}<small>${p.end - p.start + 1}</small></button>`).join('') + '<button class="padd-b" id="paddb" title="파트 추가" aria-label="파트 추가">+</button>';
   const on = $('#pbtns .on'), pb = $('#pbtns');
   if (on && (on.offsetLeft < pb.scrollLeft || on.offsetLeft + on.offsetWidth > pb.scrollLeft + pb.clientWidth)) pb.scrollLeft = on.offsetLeft - 40;
   $$('#vmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
@@ -366,7 +367,7 @@ $('#ts').addEventListener('change', e => {
   if (r.moved || r.lost) toast(`박자를 바꾸면서 노트 ${r.moved}개가 옮겨지고 ${r.lost}개가 빠졌어요 — 되돌리기 가능`);
 });
 $('#png').addEventListener('click', () => savePng(S));
-$('#pbtns').addEventListener('click', e => { const b = e.target.closest('.pb'); if (b) { const p = parts(S)[+b.dataset.i]; sel = p.start; anc = null; revealed = -1; refresh(); } });
+$('#pbtns').addEventListener('click', e => { if (e.target.closest('#paddb')) { openAdd(e.target.closest('#paddb')); return; } const b = e.target.closest('.pb'); if (b) { const p = parts(S)[+b.dataset.i]; sel = p.start; anc = null; revealed = -1; refresh(); } });
 $('#vmode').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   view = b.dataset.v; revealed = -1;
@@ -380,6 +381,51 @@ $('#pdup').addEventListener('click', () => {
   sel = p.end + 1; anc = null; revealed = -1; refresh();
   toast(`'${p.name}' 파트(${p.end - p.start + 1}마디)를 복제했어요 — 다른 부분만 고치세요`);
 });
+
+/* ---------- 파트 추가 (+) ---------- */
+let addN = 8;
+function addSync() {
+  const src = findPart(S, $('#pan').value), cp = !!src && $('#pac').checked;
+  $('#pacl').hidden = !src;
+  if (src) $('#pact').textContent = `'${src.name}' 내용 복사 (${src.end - src.start + 1}마디)`;
+  $('#pnn').value = cp ? src.end - src.start + 1 : addN;
+  $('.pnum').classList.toggle('off', cp);
+  $('#phint').textContent = cp ? '그대로 복사한 뒤 다른 부분만 고치세요' : '첫 마디 + 나머지는 %로 채워요';
+}
+function openAdd(btn) {
+  const d = $('#padd'), r = btn.getBoundingClientRect();
+  $('#pan').value = ''; $('#pac').checked = true; addSync();
+  d.hidden = false;
+  const w = d.offsetWidth, h = d.offsetHeight;
+  d.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+  d.style.top = (r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+  $('#pan').focus();
+}
+const closeAdd = () => { $('#padd').hidden = true; };
+function doAdd() {
+  const name = $('#pan').value.trim();
+  if (!name) { $('#pan').focus(); toast('파트 이름을 적어 주세요'); return; }
+  if (player.playing) player.stop();
+  const ps = parts(S), p = ps[partOf(ps, sel)];
+  snap();
+  const r = addPart(S, p.end, { name, n: addN, copy: $('#pac').checked });
+  sel = r.start; anc = null; revealed = -1; closeAdd(); refresh();
+  if (view === 'part') $('.sheet').scrollTop = 0;
+  toast(r.copied ? `'${name}' ${r.n}마디를 복사해서 추가했어요` : `'${name}' ${r.n}마디 추가 — 첫 마디에 그루브를 찍으세요`);
+}
+const setN = v => { addN = Math.max(1, Math.min(MAXN, Math.round(+v) || 1)); $('#pnn').value = addN; };
+$('#pan').addEventListener('input', addSync);
+$('#pac').addEventListener('change', addSync);
+$('#pnm').addEventListener('click', () => setN(addN - 1));
+$('#pnp').addEventListener('click', () => setN(addN + 1));
+$('#pnn').addEventListener('change', e => setN(e.target.value));
+$('#pago').addEventListener('click', doAdd);
+$('#pax').addEventListener('click', closeAdd);
+$('#padd').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); if (e.target.id === 'pnn') setN(e.target.value); doAdd(); }
+  if (e.key === 'Escape') { e.stopPropagation(); closeAdd(); }
+});
+document.addEventListener('pointerdown', e => { if (!$('#padd').hidden && !e.target.closest('#padd,#paddb')) closeAdd(); });
 
 /* ---------- 곡 목록 ---------- */
 const ago = t => {

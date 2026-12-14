@@ -285,7 +285,24 @@ body.recording .gw{box-shadow:inset 0 0 0 2px var(--acc)}
 .pb small{font:500 11px Archivo,sans-serif;color:#888}
 .pb.on{background:#111;color:#fff;border-color:#111}.pb.on small{color:#bbb}
 .pdup{flex:none;height:32px;border:1px solid #d8d2c8;border-radius:8px;background:#fff;color:#333;padding:0 10px;font:500 13px "Noto Sans KR",sans-serif;cursor:pointer}
-.pbar.one .pbtns::before{content:"파트 이름(파트·큐 탭)을 붙이면 여기에 파트 버튼이 생겨요";font-size:12px;color:#999;align-self:center}
+.pbar.one .pbtns::before{content:"+ 로 파트(Intro, Verse…)를 추가하세요";font-size:12px;color:#999;align-self:center;order:2}
+.pbar.one .pbtns .pb{display:none}
+.padd-b{flex:none;width:32px;height:32px;border:1.5px dashed #999;border-radius:4px;background:#fff;color:#555;font:600 18px Archivo,sans-serif;cursor:pointer;order:1}
+.padd-b:hover{border-color:var(--acc);color:var(--acc)}
+.pbtns .pb{order:0}.pbar:not(.one) .padd-b{order:1}
+.padd{position:fixed;z-index:60;width:260px;background:#fff;border:1px solid #d8d2c8;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:12px;display:flex;flex-direction:column;gap:8px;font:14px "Noto Sans KR",sans-serif}
+.padd[hidden]{display:none}
+.padd #pan{height:36px;border:1px solid #d8d2c8;border-radius:8px;padding:0 10px;font:600 15px Archivo,"Noto Sans KR",sans-serif}
+.pac{display:flex;align-items:center;gap:6px;font-size:13px;color:#333;cursor:pointer}
+.pac[hidden]{display:none}
+.pnum{display:flex;align-items:center;gap:6px}
+.pnum button{width:34px;height:34px;border:1px solid #d8d2c8;border-radius:8px;background:#f6f3ee;font:700 17px Archivo,sans-serif;cursor:pointer}
+.pnum input{width:56px;height:34px;text-align:center;border:1px solid #d8d2c8;border-radius:8px;font:600 15px Archivo,sans-serif}
+.pnum.off{opacity:.4;pointer-events:none}
+.phint{margin:0;font-size:12px;color:#888}
+.prow{display:flex;justify-content:flex-end;gap:6px}
+.prow button{height:34px;border:1px solid #d8d2c8;border-radius:8px;background:#fff;padding:0 14px;font:600 13px "Noto Sans KR",sans-serif;cursor:pointer}
+.prow .pri{background:var(--acc);color:#fff;border-color:var(--acc)}
 .pbar.one .pdup,.pbar.one .vmode{display:none}
 
 /* 악보 크기 */

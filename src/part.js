@@ -1,0 +1,43 @@
+// 파트 추가의 순수 로직 — DOM 없음, 테스트 대상
+//
+// + 버튼으로 파트를 추가할 때:
+// - 기존 파트 이름이면 그 파트(가장 최근에 나온 것)를 통째로 복사할 수 있음
+// - 아니면 첫 마디(파트 이름 붙음) + 나머지는 % 로 채움 — 프로 차트처럼 첫 마디에 그루브만 찍으면 됨
+// - 곡이 아직 이름 없는 빈 마디뿐이면(새 곡) 그 빈 마디들을 지우고 그 자리에 넣음
+
+import { blankMeasure } from './data.js';
+import { parts } from './notation.js';
+
+export const MAXN = 64;
+
+const empty = m => !m.mode && !m.sec && !m.cue && m.b.every(b => Object.values(b.n).every(a => a.every(v => !v)));
+
+/** 이름이 name인 파트 중 마지막 것 (없으면 null) */
+export function findPart(song, name) {
+  const ps = parts(song).filter(p => song.m[p.start].sec && p.name === name.trim());
+  return ps.length ? ps[ps.length - 1] : null;
+}
+
+/**
+ * after 마디 뒤에 파트를 끼워 넣음. opt = { name, n, copy }
+ * copy가 true이고 같은 이름 파트가 있으면 그걸 복사(n 무시), 아니면 n마디를 첫 마디 + % 로.
+ * 반환: { start, n, copied, replaced } — start는 새 파트 첫 마디
+ */
+export function addPart(song, after, opt) {
+  const name = (opt.name || '').trim();
+  let replaced = 0;
+  if (song.m.every(empty)) { replaced = song.m.length; song.m = []; after = -1; }
+  const src = opt.copy ? findPart(song, name) : null;
+  let ms;
+  if (src) {
+    ms = JSON.parse(JSON.stringify(song.m.slice(src.start, src.end + 1)));
+    ms.forEach(m => { m.nav = ''; }); // Segno·D.S. 같은 진행 기호가 두 개 생기면 재생 순서가 꼬임
+  } else {
+    const n = Math.max(1, Math.min(MAXN, Math.round(+opt.n) || 1));
+    ms = Array.from({ length: n }, (_, i) => { const m = blankMeasure(song.ts); if (i) m.mode = 'sim'; return m; });
+  }
+  ms[0].sec = name;
+  const start = Math.max(0, Math.min(song.m.length, after + 1));
+  song.m.splice(start, 0, ...ms);
+  return { start, n: ms.length, copied: !!src, replaced };
+}

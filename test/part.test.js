@@ -1,0 +1,49 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { addPart, findPart } from '../src/part.js';
+import { newSong, fromPre, preK } from '../src/data.js';
+import { parts } from '../src/notation.js';
+
+const song = () => {
+  const s = newSong(); s.m = [];
+  ['Intro', 'Verse'].forEach(name => {
+    const a = fromPre(preK('8비트'), '4/4'); a.sec = name;
+    const b = fromPre(preK('8비트'), '4/4'); b.mode = 'sim';
+    s.m.push(a, b);
+  });
+  return s;
+};
+
+test('새 이름: 첫 마디 + 나머지 %, 지금 파트 뒤에', () => {
+  const s = song();
+  const r = addPart(s, 1, { name: 'Chorus', n: 4 });
+  assert.deepEqual(r, { start: 2, n: 4, copied: false, replaced: 0 });
+  assert.deepEqual(parts(s).map(p => p.name), ['Intro', 'Chorus', 'Verse']);
+  assert.equal(s.m[2].sec, 'Chorus');
+  assert.equal(s.m[2].mode, '');
+  assert.deepEqual(s.m.slice(3, 6).map(m => m.mode), ['sim', 'sim', 'sim']);
+});
+
+test('있는 이름 + 복사: 원본 길이대로, 깊은 복사, 진행 기호는 뺌', () => {
+  const s = song(); s.m[2].nav = 'segno'; s.m[2].cue = '필인';
+  const r = addPart(s, 3, { name: ' Verse ', n: 8, copy: true });
+  assert.equal(r.n, 2); assert.equal(r.copied, true);
+  assert.equal(s.m[4].nav, ''); assert.equal(s.m[4].cue, '필인'); assert.equal(s.m[5].mode, 'sim');
+  s.m[4].b[1].n.sn[0] = 0;
+  assert.equal(s.m[2].b[1].n.sn[0], 1);
+  assert.deepEqual(parts(s).map(p => p.name + p.n), ['Intro1', 'Verse1', 'Verse2']);
+});
+
+test('복사는 같은 이름 중 마지막 파트', () => {
+  const s = song(); addPart(s, 3, { name: 'Verse', n: 3 });
+  assert.equal(findPart(s, 'Verse').start, 4);
+  assert.equal(findPart(s, 'Bridge'), null);
+});
+
+test('새 곡의 이름 없는 빈 마디는 대체, 마디 수는 1~64', () => {
+  const s = newSong();
+  const r = addPart(s, 3, { name: 'Intro', n: 0 });
+  assert.equal(r.replaced, 4); assert.equal(r.start, 0); assert.equal(s.m.length, 1);
+  addPart(s, 0, { name: 'A', n: 999 });
+  assert.equal(s.m.length, 65);
+});
