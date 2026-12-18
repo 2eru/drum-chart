@@ -134,6 +134,21 @@ function grid() {
  * 칸이 너무 납작하거나 넓적해지지 않게 가로:세로 비율과 최대 크기를 제한.
  */
 const PC = window.matchMedia("(min-width:1000px) and (min-height:600px)"); // PC 도크 레이아웃 기준 (이보다 좁으면 악보를 축소해서 보여 줌)
+
+/* 폰: 패드 서랍 — 화면 아래 고정, 손잡이로 올리고 내림. 서랍 높이(--sh)만큼 페이지 아래를 비워서 악보가 가려지지 않게 */
+let shut = false; try { shut = localStorage.getItem('drumchart-sheet') === '0'; } catch {}
+function sheetUI() {
+  const ed = $('#ed'), mob = !PC.matches;
+  document.body.classList.toggle('mob', mob);
+  ed.classList.toggle('shut', mob && shut);
+  $('#sheetb').setAttribute('aria-expanded', String(!shut));
+  $('#sheeta').textContent = shut ? '▲ 올리기' : '▼ 내리기';
+  document.body.style.setProperty('--sh', mob ? ed.offsetHeight + 'px' : '0px');
+}
+$('#sheetb').addEventListener('click', () => { shut = !shut; try { localStorage.setItem('drumchart-sheet', shut ? '0' : '1'); } catch {} sheetUI(); if (!shut) fitGrid(); });
+new ResizeObserver(() => { if (!PC.matches) document.body.style.setProperty('--sh', $('#ed').offsetHeight + 'px'); }).observe($('#ed'));
+PC.addEventListener('change', sheetUI);
+sheetUI();
 function fitGrid() {
   const g = $('#grid'), gw = $('.gm');
   if (!PC.matches) { g.style.removeProperty('--gcw'); g.style.removeProperty('--gch'); return; }
@@ -167,6 +182,7 @@ function fw() { const e = $('#feel'); e.style.width = Math.ceil(tw(e.value || e.
 function grow() { const t = $('#memo'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
 
 function ui() {
+  $('#sheetl').textContent = `패드 · ${sel + 1}마디`;
   const on = player.playing, ic = on ? '<rect x="2" y="2" width="10" height="10"/>' : '<path d="M2 1l11 6-11 6z"/>';
   $('#play svg').innerHTML = ic; $('#fab svg').innerHTML = ic;
   $('#play span').textContent = on ? '정지' : '재생';
