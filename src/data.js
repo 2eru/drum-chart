@@ -1,4 +1,5 @@
 // 악보 데이터 모델: 악기·박자·프리셋 정의와 악보 생성·검증·변환 (DOM 없음, 테스트 가능)
+import { normClick } from './click.js';
 
 export const INST = [
   { id: 'cr', name: '크래시', pos: -2, x: 1, v: 1 },
@@ -137,7 +138,8 @@ export function fix(o) {
   }));
   const out = { v: 2, title: str(o.title, 60), bpm: Math.min(240, Math.max(30, Math.round(+o.bpm * 10) / 10 || 96)), ts: o.ts,
     loop: o.loop !== false, metro: !!o.metro, range: o.range === 'sel' || o.range === 'start' ? o.range : 'from', // 옛 'all'은 기본(선택 마디부터)으로
-    feel: str(o.feel, 40), artist: str(o.artist, 60), memo: str(o.memo, 1000), mpl: MPL.includes(o.mpl) ? o.mpl : 8, m };
+    feel: str(o.feel, 40), artist: str(o.artist, 60), memo: str(o.memo, 1000), mpl: MPL.includes(o.mpl) ? o.mpl : 8, m,
+    click: normClick(o.click, o.ts) }; // 곡마다 클릭(메트로놈) 설정
   if (id) out.id = id;
   return out;
 }

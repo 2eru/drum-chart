@@ -12,11 +12,12 @@ import { initDock } from './dock.js';
 import { initPip } from './pip.js';
 import { copyMeasures, pasteOver, pasteInsert, readClip } from './clip.js';
 import { initPerf } from './perf.js';
+import { initMetro } from './metro-ui.js';
 import { addPart, findPart, MAXN, renamePart, deletePart, sameName } from './part.js';
 import { $, $$, esc, toast } from './dom.js';
 
 /* ---------- 상태 ---------- */
-let perf = null; // 공연 모드 (아래에서 시작)
+let perf = null, metro = null; // 공연 모드·메트로놈 화면 (아래에서 시작)
 const lib = loadLib();
 let S = readSong(lib.cur) || readSong(lib.list[0].id);
 let sel = 0, dyn = 1, orn = 0, U = [], R = [], geo = [], cur = null;
@@ -34,7 +35,7 @@ const player = createPlayer({
   sel: () => range()[0], to: () => range()[1], // 재생 시작·(선택 마디만일 때) 끝
   onMark: c => mark(c),
   onCount: (n, of) => perf && perf.count(n, of),
-  onBeat: d => perf && perf.beat(d),
+  onBeat: (d, b) => { if (perf) perf.beat(d); if (metro) metro.beat(d, b); },
   lat: () => (perf ? perf.lat() : 0), // 공연 모드의 이어폰 지연 보정
   onState: on => { if (!on) unmark(); ui(); if (perf && perf.open) perf.render(); },
 });
@@ -253,7 +254,7 @@ function tap() {
 }
 $('#tap').addEventListener('click', tap);
 $('#loop').addEventListener('click', () => { S.loop = !S.loop; ui(); save(); });
-$('#met').addEventListener('click', () => { S.metro = !S.metro; ui(); save(); });
+$('#met').addEventListener('click', () => metro.open()); // 메트로놈 화면 (악보 재생 클릭 켜기도 거기서)
 $('#rng').addEventListener('change', e => { S.range = e.target.value; save(); });
 $('#un').addEventListener('click', undo);
 $('#re2').addEventListener('click', redo);
@@ -669,6 +670,7 @@ document.addEventListener('keydown', e => {
 initVideo('drumscore-v1-yt');
 initDock();
 initPip();
+metro = initMetro({ song: () => S, player, setBpm: v => setBpm(v), tap: () => tap(), save, ui });
 perf = initPerf({ song: () => S, sel: () => sel, player, setBpm: v => setBpm(v), go: mi => { sel = mi; anc = null; revealed = -1; refresh(); } });
 const setZoom = z => { zoom = Math.round(Math.max(0.5, Math.min(2.5, z)) * 10) / 10; try { localStorage.setItem('drumchart-zoom', zoom); } catch (e) { /* 저장 불가 */ } draw(); };
 $('#zm').addEventListener('click', () => setZoom(zoom - 0.1));

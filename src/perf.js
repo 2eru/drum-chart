@@ -9,6 +9,7 @@ import { videoClock } from './video.js';
 export function initPerf(h) {
   // h: song(), sel(), go(mi) 편집 화면의 선택 마디도 같이 옮김, player, setBpm(v)
   const el = $('#perf');
+  let bpm0 = 0; // 공연 모드에 들어올 때 BPM — 숫자를 누르면 여기로 되돌림
   let open = false, geo = [], shownPart = -1, lock = null, zoom = 'auto', used = 1;
   // zoom: 'auto'면 지금 파트가 화면 높이에 꽉 차는 가장 큰 크기를 찾음, 숫자면 그 배율 고정
   try { const z = localStorage.getItem('drumchart-pzoom'); if (z && z !== 'auto') zoom = +z || 'auto'; } catch (e) { /* 기본 */ }
@@ -71,7 +72,9 @@ export function initPerf(h) {
     $('#pz').textContent = (zoom === 'auto' ? '자동 ' : '') + Math.round(z * 100) + '%';
     $('#pplay').textContent = running() ? '■ 클릭 정지' : '▶ 클릭';
     $('#pplay').classList.toggle('on', running());
-    $('#pbv').textContent = h.song().bpm;
+    const bpm = h.song().bpm;
+    $('#pbv').innerHTML = bpm + (bpm0 && bpm !== bpm0 ? `<small>↺${bpm0}</small>` : '');
+    $('#pbv').title = bpm0 && bpm !== bpm0 ? `누르면 원래 BPM(${bpm0})으로` : 'BPM';
   }
 
   function go(d) {
@@ -86,6 +89,7 @@ export function initPerf(h) {
     document.body.classList.toggle('perfing', on);
     wake(on);
     if (on) {
+      bpm0 = h.song().bpm;
       try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* 전체화면 불가 */ }
       render();
     } else {
@@ -115,6 +119,7 @@ export function initPerf(h) {
   $('#pform').addEventListener('click', e => { const b = e.target.closest('.pf'); if (b) { h.go(parts(h.song())[+b.dataset.i].start); render(); } });
   $('#pplay').addEventListener('click', clickToggle);
   $('#pbm').addEventListener('click', () => { h.setBpm(h.song().bpm - 1); render(); });
+  $('#pbv').addEventListener('click', () => { if (bpm0) { h.setBpm(bpm0); render(); } });
   $('#pbp').addEventListener('click', () => { h.setBpm(h.song().bpm + 1); render(); });
   $('#popt').addEventListener('click', () => { const s = $('#pset'); s.hidden = !s.hidden; s.style.top = $('.ptop').offsetHeight + 6 + 'px'; $('#popt').setAttribute('aria-expanded', String(!s.hidden)); setUI(); });
   el.addEventListener('pointerdown', e => { if (!$('#pset').hidden && !e.target.closest('#pset,#popt')) $('#pset').hidden = true; });

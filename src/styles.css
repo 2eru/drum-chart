@@ -121,7 +121,7 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 #grid.lk{opacity:.35;pointer-events:none}
 @media(max-width:420px){.af .wide{grid-column:auto}}
 .foot{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 30px;padding-top:16px;border-top:1px solid var(--line)}
-.dlg{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 .dlg[hidden]{display:none}
 .box{background:var(--pan);border-radius:14px;padding:18px;width:100%;max-width:520px}
 .box h2{margin:0 0 4px;font:700 20px Archivo,"Noto Sans KR",sans-serif}
@@ -426,3 +426,28 @@ body.mob .ed>.hint{display:none} /* 키보드 단축키 안내라 폰에선 뺌 
 .plat button{width:34px;height:32px;border:1px solid #ddd;border-radius:8px;background:#f6f3ee;font:700 16px Archivo,sans-serif;cursor:pointer}
 .plat b{min-width:64px;text-align:center;font:700 15px Archivo,sans-serif}
 .plat small{flex-basis:100%;font-size:12px;color:#888;font-weight:400}
+
+/* 메트로놈 화면 */
+.mbx{max-width:460px;max-height:calc(100dvh - 32px);overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.mhead{display:flex;align-items:center;gap:10px}.mhead h2{margin:0}.msong{flex:1;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mbpm{display:flex;align-items:center;justify-content:center;gap:18px}
+.mbpm button{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font:700 24px Archivo,sans-serif;cursor:pointer}
+.mbpm div{display:flex;flex-direction:column;align-items:center;min-width:120px}
+.mbpm b{font:800 56px/1 Archivo,sans-serif}.mbpm small{font:600 12px Archivo,sans-serif;color:var(--mut);letter-spacing:.1em}
+.mbs{width:100%;accent-color:var(--acc)}
+.mbeats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:6px 0}
+.mb{width:58px;height:70px;border-radius:14px;border:2px solid var(--ink);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transition:transform .06s}
+.mb span{font:800 22px Archivo,sans-serif}.mb small{font-size:11px;font-weight:600}
+.mb.l3{background:var(--ink);color:var(--bg)}
+.mb.l2{background:var(--cell)}
+.mb.l1{background:var(--bg);color:var(--mut);border-color:var(--mut)}
+.mb.l0{background:none;color:#bbb;border:2px dashed #ccc}
+.mb.lit{transform:scale(1.08);box-shadow:0 0 0 4px rgba(22,163,74,.75)}
+.mhint{margin:-4px 0 0!important;text-align:center;font-size:12px!important}
+.mrow{display:flex;align-items:center;gap:10px}.mrow>span{width:36px;font-size:13px;color:var(--mut)}
+.mrow input[type=range]{flex:1;accent-color:var(--acc)}
+.mbar{display:flex;gap:8px}.mbar .btn{height:48px;font-size:16px}
+.mbar .mgo{flex:1;background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+.mbar .mgo.on{background:var(--ink);border-color:var(--ink)}
+.pbpm b{cursor:pointer;display:inline-flex;align-items:baseline;justify-content:center;gap:3px}
+.pbpm b small{font:600 11px Archivo,sans-serif;color:var(--acc)}
