@@ -2,7 +2,7 @@
 
 import { INST, VEL, TS } from './data.js';
 import { playOrder, sourceMeasure } from './notation.js';
-import { normClick, beatClicks } from './click.js';
+import { normClick, barClicks } from './click.js';
 
 /**
  * h.song() 지금 곡, h.sel() 선택 마디, h.onMark({m,b,p,d}) 재생 위치, h.onState(playing)
@@ -78,7 +78,10 @@ export function createPlayer(h) {
       const d = bt ? bt.d : 4, sd = 60 / S.bpm / d;
       if (bt && pos.p < d) {
         if (src && !opt.clickOnly) INST.forEach(i => { const v = src.n[i.id][pos.p]; if (v) hit(i.id, v, nextT, sd); });
-        if ((S.metro || opt.clickOnly) && pos.p === 0) { const c = normClick(S.click, S.ts, true), bd = 60 / S.bpm / c.sub; beatClicks(c, pos.b).forEach(x => clk(nextT + x.j * bd, x.lvl, c)); }
+        if ((S.metro || opt.clickOnly) && pos.p === 0) { // 이 박(BPM 박 하나) 안에 드는 클릭들
+          const c = normClick(S.click, S.ts, true), spb = 60 / S.bpm;
+          barClicks(c, S.ts).list.forEach(x => { if (x.at >= pos.b - 1e-9 && x.at < pos.b + 1 - 1e-9) clk(nextT + (x.at - pos.b) * spb, x.lvl, c); });
+        }
         queue.push({ t: nextT, m: mi, b: pos.b, p: pos.p, d });
       }
       nextT += sd;
@@ -95,7 +98,7 @@ export function createPlayer(h) {
     while (queue.length && queue[0].t <= now) {
       c = queue.shift();
       if (c.cnt) { h.onCount && h.onCount(c.cnt, c.of); c = null; } // 카운트인 박
-      else if (c.p === 0 && h.onBeat) { const k = normClick(h.song().click, h.song().ts, true); h.onBeat(k.acc[c.b] === 3, c.b); }
+      else if (c.p === 0 && h.onBeat) { const S = h.song(), k = normClick(S.click, S.ts, true), i = Math.round(c.b / barClicks(k, S.ts).u); h.onBeat(k.acc[i] === 3, i); }
     }
     if (c) h.onMark(c);
     if (!pos && !queue.length && now >= nextT) { stop(); return; }
@@ -111,8 +114,8 @@ export function createPlayer(h) {
     pos = { k: 0, b: 0, p: 0 }; nextT = ac.currentTime + 0.08; queue = []; playing = true;
     if (o.countIn) {
       const n = (TS[S.ts] || TS['4/4']).n;
-      const c = normClick(S.click, S.ts, true);
-      for (let i = 0; i < n; i++) { clk(nextT, i ? 2 : 3, c); queue.push({ t: nextT, cnt: i + 1, of: n }); nextT += 60 / S.bpm; } // 카운트는 무음 박 없이 다 울림
+      const c = normClick(S.click, S.ts, true), p = barClicks(c, S.ts); // 카운트는 박마다(6/8이면 8분 6개), 무음 박 없이 다 울림
+      for (let i = 0; i < p.n; i++) { clk(nextT, i ? 2 : 3, c); queue.push({ t: nextT, cnt: i + 1, of: p.n }); nextT += p.u * 60 / S.bpm; }
     }
     sched(); timer = setInterval(sched, 25); raf = requestAnimationFrame(tick);
     h.onState(true);
@@ -126,15 +129,18 @@ export function createPlayer(h) {
   /* 따로 도는 클릭: 악보와 상관없이 곡 BPM·박자대로 계속 (공연 모드 기본). BPM을 바꾸면 다음 박부터 바로 반영 */
   let ck = null, ctimer, craf, cq = [];
   function clickSched() {
-    const S = h.song(), c = normClick(S.click, S.ts), n = c.acc.length;
-    while (ck && ck.t < ac.currentTime + 0.12) {
-      // ck.b 박, ck.j 박 안 분할 위치 — 분할·박자를 도중에 바꿔도 다음 클릭부터 바로 맞춰짐
-      if (ck.b >= n) ck.b = 0;
-      if (ck.j >= c.sub) { ck.j = 0; ck.b = (ck.b + 1) % n; }
-      const lvl = ck.j ? 0.5 : c.acc[ck.b];
-      if (lvl) clk(ck.t, lvl, c);
-      if (!ck.j) cq.push({ t: ck.t, down: c.acc[ck.b] === 3, b: ck.b });
-      ck.t += 60 / S.bpm / c.sub; ck.j++;
+    // ck.pos = 마디 안 위치(BPM 박 단위), ck.t = 그 위치의 시각. 매번 계획을 다시 읽어서
+    // 박자·강조·쪼개기·BPM을 도중에 바꿔도 다음 클릭부터 바로 맞춰짐
+    const S = h.song(), c = normClick(S.click, S.ts), p = barClicks(c, S.ts), spb = 60 / S.bpm, end = ac.currentTime + 0.12;
+    if (ck.pos >= p.len - 1e-9) { ck.pos = 0; ck.after = false; }
+    for (let guard = 0; ck && guard < 64; guard++) {
+      const e = p.list.find(x => (ck.after ? x.at > ck.pos + 1e-9 : x.at >= ck.pos - 1e-9));
+      if (!e) { ck.t += (p.len - ck.pos) * spb; ck.pos = 0; ck.after = false; if (ck.t >= end) break; continue; } // 마디 끝 → 다음 마디
+      const t = ck.t + (e.at - ck.pos) * spb;
+      if (t >= end) break;
+      clk(t, e.lvl, c);
+      if (e.k != null) cq.push({ t, down: c.acc[e.k] === 3, b: e.k });
+      ck.t = t; ck.pos = e.at; ck.after = true;
     }
   }
   function clickTick() {
@@ -145,7 +151,7 @@ export function createPlayer(h) {
   function clickStart() {
     if (playing) stop();
     init(); ac.resume();
-    ck = { b: 0, j: 0, t: ac.currentTime + 0.08 }; cq = [];
+    ck = { pos: 0, t: ac.currentTime + 0.08, after: false }; cq = [];
     clickSched(); ctimer = setInterval(clickSched, 25); craf = requestAnimationFrame(clickTick);
     h.onState(false);
   }

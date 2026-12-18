@@ -428,7 +428,7 @@ body.mob .ed>.hint{display:none} /* 키보드 단축키 안내라 폰에선 뺌 
 .plat small{flex-basis:100%;font-size:12px;color:#888;font-weight:400}
 
 /* 메트로놈 화면 */
-.mbx{max-width:460px;max-height:calc(100dvh - 32px);overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.mbx{position:relative;max-width:460px;max-height:calc(100dvh - 32px);overflow-y:auto;display:flex;flex-direction:column;gap:12px}
 .mhead{display:flex;align-items:center;gap:10px}.mhead h2{margin:0}.msong{flex:1;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mbpm{display:flex;align-items:center;justify-content:center;gap:18px}
 .mbpm button{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font:700 24px Archivo,sans-serif;cursor:pointer}
@@ -455,3 +455,12 @@ body.mob .ed>.hint{display:none} /* 키보드 단축키 안내라 폰에선 뺌 
 .msong{white-space:normal!important}
 .mbx .seg button{color:var(--ink)}
 .mbx .seg button.on{background:var(--ink);color:var(--bg);box-shadow:none}
+.mbeats.many{gap:6px}.mbeats.many .mb{width:40px;height:54px;border-radius:10px}.mbeats.many .mb span{font-size:16px}.mbeats.many .mb small{font-size:9.5px}
+.msubb{flex:none;width:72px;padding:0!important;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.msubb svg,.msubp svg{display:block}
+.msubp{position:absolute;right:18px;bottom:78px;z-index:3;display:grid;grid-template-columns:repeat(3,auto);gap:6px;padding:10px;background:var(--pan);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.msubp[hidden]{display:none}
+.msubp button{width:76px;height:56px;border:0;border-radius:10px;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.msubp button:hover{background:var(--cell)}
+.msubp button.on{background:var(--cell);color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+.mbpm small#mbu{letter-spacing:0;font-family:"Noto Sans KR",sans-serif}

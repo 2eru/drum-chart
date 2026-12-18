@@ -167,16 +167,16 @@
 </main>
 <div id="mtr" class="dlg" hidden><div class="box mbx" role="dialog" aria-modal="true" aria-labelledby="mth">
   <div class="mhead"><h2 id="mth">메트로놈</h2><span id="msong" class="msong"></span><button id="mx" class="btn">닫기</button></div>
-  <div class="mbpm"><button id="mbm" aria-label="BPM 내리기">−</button><div><b id="mbv">96</b><small>BPM</small></div><button id="mbp" aria-label="BPM 올리기">+</button></div>
+  <div class="mbpm"><button id="mbm" aria-label="BPM 내리기">−</button><div><b id="mbv">96</b><small id="mbu">♩ = BPM</small></div><button id="mbp" aria-label="BPM 올리기">+</button></div>
   <input id="mbs" class="mbs" type="range" min="30" max="240" step="1" aria-label="BPM">
   <div class="mrow"><span>박자</span><div class="seg mts" id="mts"></div></div>
   <div id="mbeats" class="mbeats"></div>
   <p class="mhint">박을 누르면 강 → 보통 → 약 → 무음 · 이 곡에만 저장돼요</p>
-  <div class="mrow"><span>분할</span><div class="seg" id="msub"></div></div>
   <div class="mrow"><span>소리</span><div class="seg" id="msnd"></div></div>
   <div class="mrow"><span>음량</span><input id="mvol" type="range" min="0" max="100" aria-label="음량"></div>
   <label class="lbl mrow"><input type="checkbox" id="mmet"> 악보 재생할 때도 클릭 넣기</label>
-  <div class="mbar"><button id="mtap" class="btn">탭</button><button id="mgo" class="btn mgo">▶ 시작</button></div>
+  <div class="mbar"><button id="mtap" class="btn">탭</button><button id="mgo" class="btn mgo">▶ 시작</button><button id="msubb" class="btn msubb" aria-label="박 쪼개기" aria-expanded="false"></button></div>
+  <div id="msubp" class="msubp" hidden role="menu" aria-label="박 쪼개기"></div>
 </div></div>
 <div id="dlg" class="dlg" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="dh">
   <h2 id="dh"></h2><p id="dp"></p><textarea id="dt" aria-label="코드"></textarea>
