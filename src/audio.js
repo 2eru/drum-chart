@@ -6,6 +6,7 @@ import { playOrder, sourceMeasure } from './notation.js';
 /**
  * h.song() 지금 곡, h.sel() 선택 마디, h.onMark({m,b,p,d}) 재생 위치, h.onState(playing)
  * h.onCount(n, of) 카운트인 n번째 박, h.onBeat(down) 박마다 (공연 모드 깜빡임용)
+ * h.lat() 이어폰 지연(초): 화면 표시(재생 위치·깜빡임·카운트)를 이만큼 늦춰 들리는 소리에 맞춤
  */
 export function createPlayer(h) {
   let ac, master, noise, openG = null, timer, raf, nextT, pos = null, ord = [], queue = [], playing = false, opt = {};
@@ -81,13 +82,14 @@ export function createPlayer(h) {
   }
   function tick() {
     let c = null;
-    while (queue.length && queue[0].t <= ac.currentTime) {
+    const now = ac.currentTime - (h.lat ? h.lat() : 0);
+    while (queue.length && queue[0].t <= now) {
       c = queue.shift();
       if (c.cnt) { h.onCount && h.onCount(c.cnt, c.of); c = null; } // 카운트인 박
       else if (c.p === 0 && h.onBeat) h.onBeat(c.b === 0);
     }
     if (c) h.onMark(c);
-    if (!pos && !queue.length && ac.currentTime >= nextT) { stop(); return; }
+    if (!pos && !queue.length && now >= nextT) { stop(); return; }
     raf = requestAnimationFrame(tick);
   }
   /**
@@ -118,7 +120,8 @@ export function createPlayer(h) {
     while (ck && ck.t < ac.currentTime + 0.12) { const down = ck.k % n === 0; click(ck.t, down); cq.push({ t: ck.t, down }); ck.t += 60 / S.bpm; ck.k++; }
   }
   function clickTick() {
-    while (cq.length && cq[0].t <= ac.currentTime) { const c = cq.shift(); h.onBeat && h.onBeat(c.down); }
+    const now = ac.currentTime - (h.lat ? h.lat() : 0);
+    while (cq.length && cq[0].t <= now) { const c = cq.shift(); h.onBeat && h.onBeat(c.down); }
     craf = requestAnimationFrame(clickTick);
   }
   function clickStart() {

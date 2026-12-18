@@ -35,6 +35,7 @@ const player = createPlayer({
   onMark: c => mark(c),
   onCount: (n, of) => perf && perf.count(n, of),
   onBeat: d => perf && perf.beat(d),
+  lat: () => (perf ? perf.lat() : 0), // 공연 모드의 이어폰 지연 보정
   onState: on => { if (!on) unmark(); ui(); if (perf && perf.open) perf.render(); },
 });
 

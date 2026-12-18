@@ -20,7 +20,7 @@ export function initPerf(h) {
     } catch (e) { lock = null; /* 지원 안 하거나 막힘: 그냥 진행 */ }
   }
   // 클릭 설정 — 기본: 따로 감(따라가기 꺼짐), 카운트인 켜짐, 깜빡임 켜짐
-  const P = { follow: false, count: true, flash: true };
+  const P = { follow: false, count: true, flash: true, lat: 0 }; // lat: 이어폰 지연 ms
   try { Object.assign(P, JSON.parse(localStorage.getItem('drumchart-pclick') || '{}')); } catch (e) { /* 기본 */ }
   const saveP = () => { try { localStorage.setItem('drumchart-pclick', JSON.stringify(P)); } catch (e) { /* 저장 불가 */ } };
   const running = () => h.player.playing || h.player.clicking;
@@ -33,6 +33,7 @@ export function initPerf(h) {
   function setUI() {
     $('#pfol').checked = P.follow; $('#pcin').checked = P.count; $('#pfla').checked = P.flash;
     $('#pcntl').classList.toggle('off', !P.follow); $('#pcin').disabled = !P.follow;
+    $('#plv').textContent = P.lat + 'ms';
   }
   let cntT = 0;
   function count(n, of) {
@@ -120,6 +121,9 @@ export function initPerf(h) {
   $('#pfol').addEventListener('change', e => { P.follow = e.target.checked; saveP(); setUI(); if (running()) { clickToggle(); clickToggle(); } });
   $('#pcin').addEventListener('change', e => { P.count = e.target.checked; saveP(); });
   $('#pfla').addEventListener('change', e => { P.flash = e.target.checked; saveP(); });
+  const setLat = v => { P.lat = Math.max(0, Math.min(400, v)); saveP(); setUI(); };
+  $('#plm').addEventListener('click', () => setLat(P.lat - 10));
+  $('#plp').addEventListener('click', () => setLat(P.lat + 10));
   const setZoom = z => {
     zoom = z === 'auto' ? 'auto' : Math.round(Math.max(0.6, Math.min(2.5, z)) * 10) / 10;
     try { localStorage.setItem('drumchart-pzoom', zoom); } catch (e) { /* 저장 불가 */ }
@@ -141,5 +145,5 @@ export function initPerf(h) {
   }, true);
   const pro = new ResizeObserver(() => render());
   pro.observe($('#pscore'));
-  return { mark, render, count, beat, get open() { return open; } };
+  return { mark, render, count, beat, lat: () => (open ? P.lat / 1000 : 0), get open() { return open; } };
 }
