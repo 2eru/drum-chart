@@ -78,7 +78,7 @@ export function createPlayer(h) {
       const d = bt ? bt.d : 4, sd = 60 / S.bpm / d;
       if (bt && pos.p < d) {
         if (src && !opt.clickOnly) INST.forEach(i => { const v = src.n[i.id][pos.p]; if (v) hit(i.id, v, nextT, sd); });
-        if ((S.metro || opt.clickOnly) && pos.p === 0) { const c = normClick(S.click, S.ts), bd = 60 / S.bpm / c.sub; beatClicks(c, pos.b).forEach(x => clk(nextT + x.j * bd, x.lvl, c)); }
+        if ((S.metro || opt.clickOnly) && pos.p === 0) { const c = normClick(S.click, S.ts, true), bd = 60 / S.bpm / c.sub; beatClicks(c, pos.b).forEach(x => clk(nextT + x.j * bd, x.lvl, c)); }
         queue.push({ t: nextT, m: mi, b: pos.b, p: pos.p, d });
       }
       nextT += sd;
@@ -95,7 +95,7 @@ export function createPlayer(h) {
     while (queue.length && queue[0].t <= now) {
       c = queue.shift();
       if (c.cnt) { h.onCount && h.onCount(c.cnt, c.of); c = null; } // 카운트인 박
-      else if (c.p === 0 && h.onBeat) { const k = normClick(h.song().click, h.song().ts); h.onBeat(k.acc[c.b] === 3, c.b); }
+      else if (c.p === 0 && h.onBeat) { const k = normClick(h.song().click, h.song().ts, true); h.onBeat(k.acc[c.b] === 3, c.b); }
     }
     if (c) h.onMark(c);
     if (!pos && !queue.length && now >= nextT) { stop(); return; }
@@ -111,7 +111,7 @@ export function createPlayer(h) {
     pos = { k: 0, b: 0, p: 0 }; nextT = ac.currentTime + 0.08; queue = []; playing = true;
     if (o.countIn) {
       const n = (TS[S.ts] || TS['4/4']).n;
-      const c = normClick(S.click, S.ts);
+      const c = normClick(S.click, S.ts, true);
       for (let i = 0; i < n; i++) { clk(nextT, i ? 2 : 3, c); queue.push({ t: nextT, cnt: i + 1, of: n }); nextT += 60 / S.bpm; } // 카운트는 무음 박 없이 다 울림
     }
     sched(); timer = setInterval(sched, 25); raf = requestAnimationFrame(tick);

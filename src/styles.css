@@ -451,3 +451,5 @@ body.mob .ed>.hint{display:none} /* 키보드 단축키 안내라 폰에선 뺌 
 .mbar .mgo.on{background:var(--ink);border-color:var(--ink)}
 .pbpm b{cursor:pointer;display:inline-flex;align-items:baseline;justify-content:center;gap:3px}
 .pbpm b small{font:600 11px Archivo,sans-serif;color:var(--acc)}
+.mts button{padding:0 9px}
+.msong{white-space:normal!important}

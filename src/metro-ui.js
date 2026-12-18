@@ -1,7 +1,7 @@
 // 메트로놈 화면: 일반 메트로놈 앱처럼 — BPM, 박마다 강조(누를 때마다 강→보통→약→무음), 분할, 소리, 음량.
 // 설정은 곡마다 저장(song.click). 공연 모드·편집 재생의 클릭이 이 설정을 그대로 씀
 import { $, esc } from './dom.js';
-import { normClick, cycle, subsOf, SNDS } from './click.js';
+import { normClick, cycle, subsOf, SNDS, effTs, METER_ORDER } from './click.js';
 
 export function initMetro(h) {
   // h: song(), player, setBpm(v), tap(), save(), ui()
@@ -13,11 +13,13 @@ export function initMetro(h) {
   function render() {
     if (el.hidden) return;
     const S = h.song(), c = C();
-    $('#msong').textContent = S.title ? `‘${S.title}’ · ${S.ts}` : S.ts;
+    const ts = effTs(c, S.ts);
+    $('#msong').textContent = (S.title ? `‘${S.title}’ · ` : '') + (c.ts && c.ts !== S.ts ? `곡은 ${S.ts} — 악보 재생·공연 따라가기는 곡 박자로` : `곡 ${S.ts}`);
+    $('#mts').innerHTML = `<button data-t= class="${c.ts ? '' : 'on'}">곡 박자</button>` + METER_ORDER.map(t => `<button data-t="${t}" class="${c.ts === t ? 'on' : ''}">${t}</button>`).join('');
     $('#mbv').textContent = S.bpm;
     $('#mbs').value = Math.round(S.bpm);
     $('#mbeats').innerHTML = c.acc.map((v, i) => `<button class="mb l${v}${i === lit ? ' lit' : ''}" data-i="${i}" aria-label="${i + 1}박 ${LBL[v]}"><span>${i + 1}</span><small>${LBL[v]}</small></button>`).join('');
-    $('#msub').innerHTML = subsOf(S.ts).map(s => `<button data-n="${s.n}" class="${s.n === c.sub ? 'on' : ''}">${s.l}</button>`).join('');
+    $('#msub').innerHTML = subsOf(ts).map(s => `<button data-n="${s.n}" class="${s.n === c.sub ? 'on' : ''}">${s.l}</button>`).join('');
     $('#msnd').innerHTML = SNDS.map(s => `<button data-s="${s.id}" class="${s.id === c.snd ? 'on' : ''}">${esc(s.l)}</button>`).join('');
     $('#mvol').value = Math.round(c.vol * 100);
     $('#mmet').checked = !!S.metro;
@@ -35,6 +37,7 @@ export function initMetro(h) {
     if (c.acc[i] && !h.player.clicking) h.player.clickPreview(c.acc[i]);
     change();
   });
+  $('#mts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const S = h.song(); S.click = normClick({ ...C(), ts: b.dataset.t }, S.ts); change(); });
   $('#msub').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { C().sub = +b.dataset.n; change(); } });
   $('#msnd').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { C().snd = b.dataset.s; change(); if (!h.player.clicking) h.player.clickPreview(3); } });
   $('#mvol').addEventListener('input', e => { C().vol = +e.target.value / 100; h.save(); });
