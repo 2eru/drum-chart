@@ -33,6 +33,8 @@ const player = createPlayer({
   song: () => S,
   sel: () => range()[0], to: () => range()[1], // 재생 시작·(선택 마디만일 때) 끝
   onMark: c => mark(c),
+  onCount: (n, of) => perf && perf.count(n, of),
+  onBeat: d => perf && perf.beat(d),
   onState: on => { if (!on) unmark(); ui(); if (perf && perf.open) perf.render(); },
 });
 
@@ -666,7 +668,7 @@ document.addEventListener('keydown', e => {
 initVideo('drumscore-v1-yt');
 initDock();
 initPip();
-perf = initPerf({ song: () => S, sel: () => sel, player, go: mi => { sel = mi; anc = null; revealed = -1; refresh(); } });
+perf = initPerf({ song: () => S, sel: () => sel, player, setBpm: v => setBpm(v), go: mi => { sel = mi; anc = null; revealed = -1; refresh(); } });
 const setZoom = z => { zoom = Math.round(Math.max(0.5, Math.min(2.5, z)) * 10) / 10; try { localStorage.setItem('drumchart-zoom', zoom); } catch (e) { /* 저장 불가 */ } draw(); };
 $('#zm').addEventListener('click', () => setZoom(zoom - 0.1));
 $('#zp').addEventListener('click', () => setZoom(zoom + 0.1));

@@ -1,13 +1,14 @@
 // 소리: 합성 드럼 사운드와 재생 스케줄러 (Web Audio)
 
-import { INST, VEL } from './data.js';
+import { INST, VEL, TS } from './data.js';
 import { playOrder, sourceMeasure } from './notation.js';
 
 /**
  * h.song() 지금 곡, h.sel() 선택 마디, h.onMark({m,b,p,d}) 재생 위치, h.onState(playing)
+ * h.onCount(n, of) 카운트인 n번째 박, h.onBeat(down) 박마다 (공연 모드 깜빡임용)
  */
 export function createPlayer(h) {
-  let ac, master, noise, openG = null, timer, raf, nextT, pos = null, ord = [], queue = [], playing = false;
+  let ac, master, noise, openG = null, timer, raf, nextT, pos = null, ord = [], queue = [], playing = false, opt = {};
 
   function init() {
     if (ac) return;
@@ -66,41 +67,72 @@ export function createPlayer(h) {
       const sm = m ? (m.mode ? sourceMeasure(S, mi) : m) : null, src = sm && sm.b[pos.b], bt = src || own;
       const d = bt ? bt.d : 4, sd = 60 / S.bpm / d;
       if (bt && pos.p < d) {
-        if (src) INST.forEach(i => { const v = src.n[i.id][pos.p]; if (v) hit(i.id, v, nextT, sd); });
-        if (S.metro && pos.p === 0) click(nextT, pos.b === 0);
+        if (src && !opt.clickOnly) INST.forEach(i => { const v = src.n[i.id][pos.p]; if (v) hit(i.id, v, nextT, sd); });
+        if ((S.metro || opt.clickOnly) && pos.p === 0) click(nextT, pos.b === 0);
         queue.push({ t: nextT, m: mi, b: pos.b, p: pos.p, d });
       }
       nextT += sd;
       pos.p++;
       if (!bt || pos.p >= d) {
         pos.p = 0; pos.b++;
-        if (!m || pos.b >= m.b.length) { pos.b = 0; pos.k++; if (pos.k >= ord.length) { if (S.loop) pos.k = 0; else pos = null; } }
+        if (!m || pos.b >= m.b.length) { pos.b = 0; pos.k++; if (pos.k >= ord.length) { if (S.loop && !opt.once) pos.k = 0; else pos = null; } }
       }
     }
   }
   function tick() {
     let c = null;
-    while (queue.length && queue[0].t <= ac.currentTime) c = queue.shift();
+    while (queue.length && queue[0].t <= ac.currentTime) {
+      c = queue.shift();
+      if (c.cnt) { h.onCount && h.onCount(c.cnt, c.of); c = null; } // 카운트인 박
+      else if (c.p === 0 && h.onBeat) h.onBeat(c.b === 0);
+    }
     if (c) h.onMark(c);
     if (!pos && !queue.length && ac.currentTime >= nextT) { stop(); return; }
     raf = requestAnimationFrame(tick);
   }
-  function play() {
-    init(); ac.resume();
-    ord = playOrder(h.song(), h.sel(), h.to ? h.to() : h.sel());
+  /**
+   * o.clickOnly 드럼 소리 없이 클릭만, o.countIn 시작 전 한 마디 클릭(카운트), o.from 이 마디부터(곡 재생 범위 무시), o.once 반복 안 함
+   */
+  function play(o = {}) {
+    init(); ac.resume(); clickStop();
+    opt = o; const S = h.song();
+    ord = o.from != null ? playOrder({ ...S, range: 'from' }, o.from) : playOrder(S, h.sel(), h.to ? h.to() : h.sel());
     pos = { k: 0, b: 0, p: 0 }; nextT = ac.currentTime + 0.08; queue = []; playing = true;
+    if (o.countIn) {
+      const n = (TS[S.ts] || TS['4/4']).n;
+      for (let i = 0; i < n; i++) { click(nextT, i === 0); queue.push({ t: nextT, cnt: i + 1, of: n }); nextT += 60 / S.bpm; }
+    }
     sched(); timer = setInterval(sched, 25); raf = requestAnimationFrame(tick);
     h.onState(true);
   }
   function stop() {
     clearInterval(timer); cancelAnimationFrame(raf);
-    playing = false; pos = null; queue = [];
+    playing = false; pos = null; queue = []; opt = {};
     h.onState(false);
   }
+
+  /* 따로 도는 클릭: 악보와 상관없이 곡 BPM·박자대로 계속 (공연 모드 기본). BPM을 바꾸면 다음 박부터 바로 반영 */
+  let ck = null, ctimer, craf, cq = [];
+  function clickSched() {
+    const S = h.song(), n = (TS[S.ts] || TS['4/4']).n;
+    while (ck && ck.t < ac.currentTime + 0.12) { const down = ck.k % n === 0; click(ck.t, down); cq.push({ t: ck.t, down }); ck.t += 60 / S.bpm; ck.k++; }
+  }
+  function clickTick() {
+    while (cq.length && cq[0].t <= ac.currentTime) { const c = cq.shift(); h.onBeat && h.onBeat(c.down); }
+    craf = requestAnimationFrame(clickTick);
+  }
+  function clickStart() {
+    if (playing) stop();
+    init(); ac.resume();
+    ck = { k: 0, t: ac.currentTime + 0.08 }; cq = [];
+    clickSched(); ctimer = setInterval(clickSched, 25); craf = requestAnimationFrame(clickTick);
+    h.onState(false);
+  }
+  function clickStop() { if (!ck) return; clearInterval(ctimer); cancelAnimationFrame(craf); ck = null; cq = []; h.onState(false); }
   function preview(id, v) {
     try { init(); ac.resume(); hit(id, v, ac.currentTime + 0.08, 0.12); } catch (e) { /* 소리 없는 환경 */ }
   }
   /** 녹음용: 오디오 시계와 메트로놈 소리 */
   function clock() { init(); ac.resume(); return ac; }
-  return { play, stop, preview, clock, click: (t, down) => { init(); click(t, down); }, toggle: () => (playing ? stop() : play()), get playing() { return playing; } };
+  return { play, stop, preview, clock, clickStart, clickStop, get clicking() { return !!ck; }, click: (t, down) => { init(); click(t, down); }, toggle: () => (playing ? stop() : play()), get playing() { return playing; } };
 }

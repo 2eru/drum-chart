@@ -180,7 +180,7 @@
 <div id="perf" class="perf" hidden role="dialog" aria-modal="true" aria-label="공연 모드">
   <div class="ptop">
     <div id="pform" class="pform scroll" aria-label="송폼"></div>
-    <div class="pact"><button id="pplay">▶ 재생</button><button id="pzm" aria-label="작게">−</button><button id="pz" class="pzv" title="누르면 화면에 자동 맞춤">자동</button><button id="pzp" aria-label="크게">+</button><button id="pexit">나가기</button></div>
+    <div class="pact"><button id="pplay" class="pck" title="Space">▶ 클릭</button><span class="pbpm"><button id="pbm" aria-label="BPM 내리기">−</button><b id="pbv" title="BPM">96</b><button id="pbp" aria-label="BPM 올리기">+</button></span><button id="popt" aria-label="클릭 설정" aria-expanded="false">⚙</button><button id="pzm" aria-label="작게">−</button><button id="pz" class="pzv" title="누르면 화면에 자동 맞춤">자동</button><button id="pzp" aria-label="크게">+</button><button id="pexit">나가기</button></div>
   </div>
   <div class="pbody">
     <div id="pscore" class="pscore"></div>
@@ -188,6 +188,13 @@
     <button id="ptr" class="ptap ptr" aria-label="다음 파트"></button>
   </div>
   <div id="pnext" class="pnext"></div>
+  <div id="pset" class="pset" hidden>
+    <label><input type="checkbox" id="pfol"> 악보가 클릭 따라가기 <small>클릭에 맞춰 재생 위치 표시·자동 넘김</small></label>
+    <label id="pcntl"><input type="checkbox" id="pcin"> 카운트인 1마디 <small>따라가기 켰을 때 시작 전 한 마디</small></label>
+    <label><input type="checkbox" id="pfla"> 박마다 화면 깜빡임 <small>1박은 진하게</small></label>
+  </div>
+  <div id="pflash" class="pflash" aria-hidden="true"></div>
+  <div id="pcnt" class="pcnt" hidden aria-live="assertive"></div>
 </div>
 <div id="toast" class="toast" hidden></div>
 

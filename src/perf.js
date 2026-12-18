@@ -1,12 +1,13 @@
 // 공연 모드: 지금 파트만 크게, 다음 파트 미리보기, 화면 좌·우 탭(또는 ←/→, PageUp/PageDown, 페이지 넘김 페달)으로 넘기기,
-// 앱 재생 중에는 자동으로 넘어감, 화면 꺼짐 방지
+// 클릭(메트로놈): 기본은 악보와 따로 도는 클릭(현장 변수 대응), 설정에서 '악보가 클릭 따라가기'를 켜면 카운트인 + 자동 넘김.
+// 박마다 화면 깜빡임, 화면 꺼짐 방지
 import { parts, partOf } from './notation.js';
 import { score, SVGCSS } from './render.js';
 import { $, $$, esc } from './dom.js';
 import { videoClock } from './video.js';
 
 export function initPerf(h) {
-  // h: song(), sel(), go(mi) 편집 화면의 선택 마디도 같이 옮김, player
+  // h: song(), sel(), go(mi) 편집 화면의 선택 마디도 같이 옮김, player, setBpm(v)
   const el = $('#perf');
   let open = false, geo = [], shownPart = -1, lock = null, zoom = 'auto', used = 1;
   // zoom: 'auto'면 지금 파트가 화면 높이에 꽉 차는 가장 큰 크기를 찾음, 숫자면 그 배율 고정
@@ -17,6 +18,31 @@ export function initPerf(h) {
       if (on && 'wakeLock' in navigator) { lock = await navigator.wakeLock.request('screen'); }
       else if (lock) { await lock.release(); lock = null; }
     } catch (e) { lock = null; /* 지원 안 하거나 막힘: 그냥 진행 */ }
+  }
+  // 클릭 설정 — 기본: 따로 감(따라가기 꺼짐), 카운트인 켜짐, 깜빡임 켜짐
+  const P = { follow: false, count: true, flash: true };
+  try { Object.assign(P, JSON.parse(localStorage.getItem('drumchart-pclick') || '{}')); } catch (e) { /* 기본 */ }
+  const saveP = () => { try { localStorage.setItem('drumchart-pclick', JSON.stringify(P)); } catch (e) { /* 저장 불가 */ } };
+  const running = () => h.player.playing || h.player.clicking;
+  function clickToggle() {
+    if (running()) { h.player.stop(); h.player.clickStop(); }
+    else if (P.follow) h.player.play({ clickOnly: true, countIn: P.count, from: h.sel(), once: true });
+    else h.player.clickStart();
+    setTimeout(render, 30);
+  }
+  function setUI() {
+    $('#pfol').checked = P.follow; $('#pcin').checked = P.count; $('#pfla').checked = P.flash;
+    $('#pcntl').classList.toggle('off', !P.follow); $('#pcin').disabled = !P.follow;
+  }
+  let cntT = 0;
+  function count(n, of) {
+    if (!open) return;
+    const c = $('#pcnt'); c.hidden = false; c.textContent = n;
+    clearTimeout(cntT); cntT = setTimeout(() => { c.hidden = true; }, n === of ? 60000 / h.song().bpm * 0.9 : 2000);
+  }
+  function beat(down) {
+    if (!open || !P.flash) return;
+    const f = $('#pflash'); f.className = 'pflash'; void f.offsetWidth; f.className = 'pflash on' + (down ? ' dn' : '');
   }
   document.addEventListener('visibilitychange', () => { if (open && document.visibilityState === 'visible') wake(true); });
 
@@ -42,7 +68,9 @@ export function initPerf(h) {
     box.innerHTML = `<svg class="sc" width="${W}" height="${Math.ceil(r.H * z)}" viewBox="0 0 ${VW} ${r.H}" fill="#111" role="img" aria-label="${esc(p.name)} 파트 악보"><style>${SVGCSS}</style>${r.inner}</svg>`;
     box.scrollTop = 0;
     $('#pz').textContent = (zoom === 'auto' ? '자동 ' : '') + Math.round(z * 100) + '%';
-    $('#pplay').textContent = h.player.playing ? '■ 정지' : '▶ 재생';
+    $('#pplay').textContent = running() ? '■ 클릭 정지' : '▶ 클릭';
+    $('#pplay').classList.toggle('on', running());
+    $('#pbv').textContent = h.song().bpm;
   }
 
   function go(d) {
@@ -59,7 +87,11 @@ export function initPerf(h) {
     if (on) {
       try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* 전체화면 불가 */ }
       render();
-    } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    } else {
+      if (running()) { h.player.stop(); h.player.clickStop(); } // 나가면 클릭도 멈춤
+      $('#pset').hidden = true; $('#pcnt').hidden = true;
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    }
   }
 
   // 재생 위치 표시 + 다른 파트로 넘어가면 자동으로 다시 그림
@@ -80,7 +112,14 @@ export function initPerf(h) {
   $('#ptl').addEventListener('click', () => go(-1));
   $('#ptr').addEventListener('click', () => go(1));
   $('#pform').addEventListener('click', e => { const b = e.target.closest('.pf'); if (b) { h.go(parts(h.song())[+b.dataset.i].start); render(); } });
-  $('#pplay').addEventListener('click', () => { h.player.toggle(); setTimeout(render, 50); });
+  $('#pplay').addEventListener('click', clickToggle);
+  $('#pbm').addEventListener('click', () => { h.setBpm(h.song().bpm - 1); render(); });
+  $('#pbp').addEventListener('click', () => { h.setBpm(h.song().bpm + 1); render(); });
+  $('#popt').addEventListener('click', () => { const s = $('#pset'); s.hidden = !s.hidden; s.style.top = $('.ptop').offsetHeight + 6 + 'px'; $('#popt').setAttribute('aria-expanded', String(!s.hidden)); setUI(); });
+  el.addEventListener('pointerdown', e => { if (!$('#pset').hidden && !e.target.closest('#pset,#popt')) $('#pset').hidden = true; });
+  $('#pfol').addEventListener('change', e => { P.follow = e.target.checked; saveP(); setUI(); if (running()) { clickToggle(); clickToggle(); } });
+  $('#pcin').addEventListener('change', e => { P.count = e.target.checked; saveP(); });
+  $('#pfla').addEventListener('change', e => { P.flash = e.target.checked; saveP(); });
   const setZoom = z => {
     zoom = z === 'auto' ? 'auto' : Math.round(Math.max(0.6, Math.min(2.5, z)) * 10) / 10;
     try { localStorage.setItem('drumchart-pzoom', zoom); } catch (e) { /* 저장 불가 */ }
@@ -95,12 +134,12 @@ export function initPerf(h) {
     if (k === 'ArrowRight' || k === 'PageDown') go(1);
     else if (k === 'ArrowLeft' || k === 'PageUp') go(-1);
     else if (k === 'Escape') show(false);
-    else if (k === ' ') { if (videoClock.ready()) videoClock.toggle(); else { h.player.toggle(); setTimeout(render, 50); } } // 영상이 있으면 영상을
+    else if (k === ' ') { if (videoClock.ready()) videoClock.toggle(); else clickToggle(); } // 영상이 있으면 영상을, 아니면 클릭
     else return;
     e.preventDefault();
     e.stopImmediatePropagation();
   }, true);
   const pro = new ResizeObserver(() => render());
   pro.observe($('#pscore'));
-  return { mark, render, get open() { return open; } };
+  return { mark, render, count, beat, get open() { return open; } };
 }
