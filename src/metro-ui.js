@@ -15,7 +15,7 @@ export function initMetro(h) {
     const S = h.song(), c = C();
     const ts = effTs(c, S.ts);
     $('#msong').textContent = (S.title ? `‘${S.title}’ · ` : '') + (c.ts && c.ts !== S.ts ? `곡은 ${S.ts} — 악보 재생·공연 따라가기는 곡 박자로` : `곡 ${S.ts}`);
-    $('#mts').innerHTML = `<button data-t= class="${c.ts ? '' : 'on'}">곡 박자</button>` + METER_ORDER.map(t => `<button data-t="${t}" class="${c.ts === t ? 'on' : ''}">${t}</button>`).join('');
+    $('#mts').innerHTML = `<button data-t="" class="${c.ts ? '' : 'on'}">곡 박자</button>` + METER_ORDER.map(t => `<button data-t="${t}" class="${c.ts === t ? 'on' : ''}">${t}</button>`).join('');
     $('#mbv').textContent = S.bpm;
     $('#mbs').value = Math.round(S.bpm);
     $('#mbeats').innerHTML = c.acc.map((v, i) => `<button class="mb l${v}${i === lit ? ' lit' : ''}" data-i="${i}" aria-label="${i + 1}박 ${LBL[v]}"><span>${i + 1}</span><small>${LBL[v]}</small></button>`).join('');

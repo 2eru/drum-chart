@@ -438,8 +438,8 @@ body.mob .ed>.hint{display:none} /* 키보드 단축키 안내라 폰에선 뺌 
 .mbeats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:6px 0}
 .mb{width:58px;height:70px;border-radius:14px;border:2px solid var(--ink);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transition:transform .06s}
 .mb span{font:800 22px Archivo,sans-serif}.mb small{font-size:11px;font-weight:600}
-.mb.l3{background:var(--ink);color:var(--bg)}
-.mb.l2{background:var(--cell)}
+.mb.l3{background:var(--acc);border-color:var(--acc);color:#fff}
+.mb.l2{background:var(--cell);color:var(--ink);border-color:var(--ink)}
 .mb.l1{background:var(--bg);color:var(--mut);border-color:var(--mut)}
 .mb.l0{background:none;color:#bbb;border:2px dashed #ccc}
 .mb.lit{transform:scale(1.08);box-shadow:0 0 0 4px rgba(22,163,74,.75)}
@@ -453,3 +453,5 @@ body.mob .ed>.hint{display:none} /* 키보드 단축키 안내라 폰에선 뺌 
 .pbpm b small{font:600 11px Archivo,sans-serif;color:var(--acc)}
 .mts button{padding:0 9px}
 .msong{white-space:normal!important}
+.mbx .seg button{color:var(--ink)}
+.mbx .seg button.on{background:var(--ink);color:var(--bg);box-shadow:none}
