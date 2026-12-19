@@ -13,7 +13,7 @@ import { initPip } from './pip.js';
 import { copyMeasures, pasteOver, pasteInsert, readClip } from './clip.js';
 import { initPerf } from './perf.js';
 import { initMetro } from './metro-ui.js';
-import { addPart, findPart, MAXN, renamePart, deletePart, sameName } from './part.js';
+import { addPart, findPart, MAXN, renamePart, deletePart, sameName, resizePart } from './part.js';
 import { $, $$, esc, toast } from './dom.js';
 
 /* ---------- 상태 ---------- */
@@ -513,17 +513,21 @@ $('#padd').addEventListener('keydown', e => {
 document.addEventListener('pointerdown', e => { if ((slotting || !$('#padd').hidden) && !e.target.closest('#padd,#pbtns')) closeAdd(); });
 
 /* ---------- 파트 수정 (켜진 파트 버튼 다시 누르기) ---------- */
-let editP = null;
+let editP = null, editN = 0; // editN: 바꿀 마디 수
 function editSync() {
+  if (!editP) return; // 닫힌 뒤 늦게 오는 change 이벤트
   const n = sameName(S, editP.old), d = $('#pedit');
   $('#peal').hidden = n < 2;
   $('#peat').textContent = `'${editP.old}' ${n}개 모두 바꾸기`;
-  $('#peh').textContent = $('#pen').value.trim() ? `${editP.start + 1}~${editP.end + 1}마디 (${editP.end - editP.start + 1}마디)` : '이름을 비우면 앞 파트에 합쳐져요';
+  const cur = editP.end - editP.start + 1, dn = editN - cur;
+  $('#peh').textContent = !$('#pen').value.trim() ? '이름을 비우면 앞 파트에 합쳐져요'
+    : dn > 0 ? `끝에 % 마디 ${dn}개를 붙여요` : dn < 0 ? `끝에서 ${-dn}마디를 지워요` : `${editP.start + 1}~${editP.end + 1}마디`;
+  $('#peh').classList.toggle("warn", dn < 0);
   d.dataset.n = n;
 }
 function openEdit(i) {
   const p = parts(S)[i]; if (!p) return;
-  editP = { ...p, old: S.m[p.start].sec };
+  editP = { ...p, old: S.m[p.start].sec }; editN = p.end - p.start + 1; $('#penn').value = editN;
   $('#pen').value = S.m[p.start].sec; $('#pea').checked = true; editSync();
   const d = $('#pedit'), b = $(`#pbtns .pb[data-i="${i}"]`), r = b.getBoundingClientRect();
   d.hidden = false;
@@ -534,15 +538,22 @@ function openEdit(i) {
 }
 const closeEdit = () => { $('#pedit').hidden = true; editP = null; };
 function doEdit() {
-  const nn = $('#pen').value.trim();
-  if (nn === editP.old) { closeEdit(); return; }
+  const nn = $('#pen').value.trim(), d = editN - (editP.end - editP.start + 1);
+  if (nn === editP.old && !d) { closeEdit(); return; }
   if (!nn && editP.start === 0) { toast('첫 파트는 이름을 비울 수 없어요'); return; }
-  snap();
-  const k = renamePart(S, editP.start, nn, !$('#peal').hidden && $('#pea').checked);
-  const t = nn ? `'${editP.old || editP.name}' → '${nn}'${k > 1 ? ` (${k}개)` : ''}` : '파트 표시를 지웠어요';
-  closeEdit(); refresh(); toast(t);
+  if (player.playing) player.stop();
+  snap(); // 이름·마디 수를 한 번에 → 되돌리기 한 번
+  const t = [];
+  if (d) { resizePart(S, editP.start, editN); t.push(`${editN}마디로`); if (sel > editP.start + editN - 1 && sel <= editP.end) sel = editP.start + editN - 1; anc = null; }
+  if (nn !== editP.old) { const k = renamePart(S, editP.start, nn, !$('#peal').hidden && $('#pea').checked); t.unshift(nn ? `'${editP.old || editP.name}' → '${nn}'${k > 1 ? ` (${k}개)` : ''}` : '파트 표시를 지웠어요'); }
+  sel = Math.min(sel, S.m.length - 1);
+  closeEdit(); refresh(); toast(t.join(', ') + (d < 0 ? ' — 되돌리기로 복구할 수 있어요' : ''));
 }
 $('#pen').addEventListener('input', editSync);
+const setEN = v => { editN = Math.max(1, Math.min(MAXN, Math.round(+v) || 1)); $('#penn').value = editN; editSync(); };
+$('#penm').addEventListener('click', () => setEN(editN - 1));
+$('#penp').addEventListener('click', () => setEN(editN + 1));
+$('#penn').addEventListener('change', e => setEN(e.target.value));
 $('#peok').addEventListener('click', doEdit);
 $('#pex').addEventListener('click', closeEdit);
 $('#pedel').addEventListener('click', () => {
@@ -553,7 +564,7 @@ $('#pedel').addEventListener('click', () => {
   closeEdit(); refresh(); toast(`'${name}' ${n}마디를 삭제했어요 — 되돌리기로 복구할 수 있어요`);
 });
 $('#pedit').addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); doEdit(); }
+  if (e.key === 'Enter') { e.preventDefault(); if (e.target.id === 'penn') setEN(e.target.value); doEdit(); }
   if (e.key === 'Escape') { e.stopPropagation(); closeEdit(); }
 });
 document.addEventListener('pointerdown', e => { if (editP && !e.target.closest('#pedit,#pbtns')) closeEdit(); });

@@ -67,3 +67,15 @@ test('파트 이름 바꾸기: 하나만 / 같은 이름 전부, 삭제', async 
   deletePart(s, 0); deletePart(s, 0);
   assert.equal(s.m.length, 1);
 });
+
+test('파트 마디 수 바꾸기: 늘리면 끝에 %, 줄이면 끝에서 지움', async () => {
+  const { resizePart } = await import('../src/part.js');
+  const s = song(); // Intro 2, Verse 2
+  assert.equal(resizePart(s, 0, 4), 2);
+  assert.deepEqual(parts(s).map(p => p.name + (p.end - p.start + 1)), ['Intro4', 'Verse2']);
+  assert.deepEqual(s.m.slice(2, 4).map(m => m.mode), ['sim', 'sim']);
+  assert.equal(s.m[4].sec, 'Verse');
+  assert.equal(resizePart(s, 4, 1), -1);
+  assert.equal(resizePart(s, 0, 0), -3); // 최소 1마디
+  assert.deepEqual(parts(s).map(p => p.name + (p.end - p.start + 1)), ['Intro1', 'Verse1']);
+});

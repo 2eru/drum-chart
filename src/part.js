@@ -66,3 +66,15 @@ export function deletePart(song, start) {
   if (!song.m.length) song.m.push(blankMeasure(song.ts));
   return n;
 }
+
+/**
+ * 파트 마디 수 바꾸기 (1~64). 늘리면 파트 끝에 % 마디를 붙이고, 줄이면 파트 끝에서부터 지움.
+ * 반환: 바뀐 마디 수(+ 늘림, − 줄임)
+ */
+export function resizePart(song, start, n) {
+  const p = parts(song).find(q => q.start === start), cur = p.end - p.start + 1;
+  const want = Math.max(1, Math.min(MAXN, Math.round(+n) || 1)), d = want - cur;
+  if (d > 0) song.m.splice(p.end + 1, 0, ...Array.from({ length: d }, () => { const m = blankMeasure(song.ts); m.mode = 'sim'; return m; }));
+  else if (d < 0) song.m.splice(p.start + want, -d);
+  return d;
+}
