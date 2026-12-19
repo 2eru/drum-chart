@@ -137,6 +137,22 @@ function grid() {
  * PC 도크에서 격자 칸 크기 정하기: 도크 공간 안에 다 들어가되(스크롤 없음)
  * 칸이 너무 납작하거나 넓적해지지 않게 가로:세로 비율과 최대 크기를 제한.
  */
+/* 새 버전 확인: GitHub Pages·아이폰이 옛 페이지를 캐시해 두는 문제 — 열 때·다시 볼 때 version.txt를 캐시 없이 읽고,
+   다르면 주소 뒤에 ?v=새버전 을 붙여 다시 불러와 캐시를 건너뜀 (claude.ai 미리보기 등 파일이 없으면 조용히 무시) */
+const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'; // 빌드 때 esbuild가 채움 (개발 중엔 dev)
+async function checkVersion() {
+  if (BUILD === 'dev' || !/^https?:$/.test(location.protocol)) return;
+  try {
+    const r = await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const v = (await r.text()).trim();
+    // 이미 ?v=새버전 으로 다시 불렀는데도 옛 페이지면 또 부르지 않음 (무한 새로고침 방지)
+    if (v && v !== BUILD && v.length < 40 && new URLSearchParams(location.search).get('v') !== v) location.replace(location.pathname + '?v=' + encodeURIComponent(v) + location.hash);
+  } catch (e) { /* 오프라인 등 */ }
+}
+checkVersion();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+
 const PC = window.matchMedia("(min-width:1000px) and (min-height:600px)"); // PC 도크 레이아웃 기준 (이보다 좁으면 악보를 축소해서 보여 줌)
 
 /* 폰: 패드 서랍 — 화면 아래 고정, 손잡이로 올리고 내림. 서랍 높이(--sh)만큼 페이지 아래를 비워서 악보가 가려지지 않게 */
