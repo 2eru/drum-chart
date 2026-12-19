@@ -34,7 +34,6 @@ function head(n, x) {
   o += n.i.x
     ? `<path d="M${x - 4.5} ${y - 4.5}L${x + 4.5} ${y + 4.5}M${x + 4.5} ${y - 4.5}L${x - 4.5} ${y + 4.5}" class="xh"/>`
     : `<ellipse cx="${x}" cy="${y}" rx="5.6" ry="4" transform="rotate(-20 ${x} ${y})"/>`;
-  if (n.i.rim) o += `<line x1="${x - 7.5}" x2="${x + 7.5}" y1="${y + 6}" y2="${y - 6}" class="rim"/>`; // 림샷: 머리를 가로지르는 사선
   if (n.dyn === 3) o += `<text x="${x - 11}" y="${y + 5}" class="gp">(</text><text x="${x + 11}" y="${y + 5}" class="gp">)</text>`;
   if (n.orn === 1 || n.orn === 2) o += grace(x - (n.dyn === 3 ? 6 : 0), y, n.orn);
   return o;
