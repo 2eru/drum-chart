@@ -538,6 +538,7 @@ function openEdit(i) {
 }
 const closeEdit = () => { $('#pedit').hidden = true; editP = null; };
 function doEdit() {
+  { const v = Math.round(+$('#penn').value); if (v >= 1) editN = Math.min(MAXN, v); } // 칸에 적힌 값 그대로
   const nn = $('#pen').value.trim(), d = editN - (editP.end - editP.start + 1);
   if (nn === editP.old && !d) { closeEdit(); return; }
   if (!nn && editP.start === 0) { toast('첫 파트는 이름을 비울 수 없어요'); return; }
@@ -554,6 +555,8 @@ const setEN = v => { editN = Math.max(1, Math.min(MAXN, Math.round(+v) || 1)); $
 $('#penm').addEventListener('click', () => setEN(editN - 1));
 $('#penp').addEventListener('click', () => setEN(editN + 1));
 $('#penn').addEventListener('change', e => setEN(e.target.value));
+// 폰에서 숫자를 치고 바로 저장을 누르면 change가 늦게 올 수 있어서, 치는 동안에도 값을 반영 (칸 내용은 안 건드림)
+$('#penn').addEventListener('input', e => { const v = Math.round(+e.target.value); if (v >= 1 && v <= MAXN) { editN = v; editSync(); } });
 $('#peok').addEventListener('click', doEdit);
 $('#pex').addEventListener('click', closeEdit);
 $('#pedel').addEventListener('click', () => {

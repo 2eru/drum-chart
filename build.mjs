@@ -13,6 +13,9 @@ const swap = (from, to) => {
 };
 swap('<link rel="stylesheet" href="./src/styles.css">', `<style>${css}</style>`);
 swap('<script type="module" src="./src/main.js"></script>', `<script>${js}</script>`);
+// 화면 아래에 버전(빌드 시각, 한국 시간) — 폰에 옛 버전이 남아 있는지 바로 확인용
+const v = new Date(Date.now() + 9 * 3600e3).toISOString().slice(5, 16).replace('T', ' ');
+swap('버전 dev', `버전 ${v}`);
 await mkdir('dist', { recursive: true });
 await writeFile('dist/index.html', html);
 console.log(`dist/index.html ${(html.length / 1024).toFixed(1)} KB`);

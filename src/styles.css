@@ -469,3 +469,4 @@ body.mob .ed>.hint{display:none} /* 키보드 단축키 안내라 폰에선 뺌 
 .padd input,.padd select{background:#fff;color:#111}
 .padd{color:#111}
 .phint.warn{color:#c42815}
+.foot .ver{margin-left:auto;align-self:center;font:500 11px Archivo,sans-serif;color:var(--mut);opacity:.7}
