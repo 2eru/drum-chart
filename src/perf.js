@@ -87,6 +87,8 @@ export function initPerf(h) {
     open = on;
     el.hidden = !on;
     document.body.classList.toggle('perfing', on);
+    document.body.classList.remove('pvid'); // 들어갈 땐 영상 숨김, 나가면 원래 자리로
+    $('#pvidb').hidden = !on || $('#vid').hidden; $('#pvidb').classList.remove('on'); $('#pvidb').setAttribute('aria-pressed', 'false');
     wake(on);
     if (on) {
       bpm0 = h.song().bpm;
@@ -118,6 +120,7 @@ export function initPerf(h) {
   $('#ptr').addEventListener('click', () => go(1));
   $('#pform').addEventListener('click', e => { const b = e.target.closest('.pf'); if (b) { h.go(parts(h.song())[+b.dataset.i].start); render(); } });
   $('#pplay').addEventListener('click', clickToggle);
+  $('#pvidb').addEventListener('click', () => { const on = document.body.classList.toggle('pvid'); $('#pvidb').classList.toggle('on', on); $('#pvidb').setAttribute('aria-pressed', String(on)); });
   $('#pbm').addEventListener('click', () => { h.setBpm(h.song().bpm - 1); render(); });
   $('#pbv').addEventListener('click', () => { if (bpm0) { h.setBpm(bpm0); render(); } });
   $('#pbp').addEventListener('click', () => { h.setBpm(h.song().bpm + 1); render(); });
