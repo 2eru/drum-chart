@@ -9,6 +9,7 @@ export const INST = [
   { id: 't1', name: '하이탐', pos: 1, v: 1 },
   { id: 't2', name: '미드탐', pos: 2, v: 1 },
   { id: 'sn', name: '스네어', pos: 3, v: 1 },
+  { id: 'rs', name: '림샷', pos: 3, v: 1, rim: 1 }, // 스네어 자리에 머리를 사선으로 그음
   { id: 'ft', name: '플로어탐', pos: 5, v: 1 },
   { id: 'bd', name: '베이스드럼', pos: 7, v: 2 },
   { id: 'hf', name: '하이햇 페달', pos: 9, x: 1, v: 2 },

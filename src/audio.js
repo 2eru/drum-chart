@@ -42,6 +42,7 @@ export function createPlayer(h) {
   function choke(t) { if (openG) { openG.gain.cancelScheduledValues(t); openG.gain.setTargetAtTime(0.0001, t, 0.012); openG = null; } }
   const SND = {
     bd: (t, v) => { tone(t, v, 'sine', 165, 45, 0.12, 0.42, 1.3); nz(t, v, 'lowpass', 900, 0.02, 0.3); },
+    rs: (t, v) => { nz(t, v, 'highpass', 2600, 0.07, 1.1); tone(t, v, 'square', 520, 380, 0.012, 0.05, 0.35); tone(t, v, 'triangle', 260, 180, 0.03, 0.08, 0.5); }, // 림샷: 짧고 쨍한 '깡'
     sn: (t, v) => { nz(t, v, 'highpass', 1400, 0.19, 0.75); tone(t, v, 'triangle', 230, 165, 0.05, 0.12, 0.55); },
     hh: (t, v) => { choke(t); nz(t, v, 'highpass', 7500, 0.055, 0.5); },
     ho: (t, v) => { choke(t); openG = nz(t, v, 'highpass', 7000, 0.5, 0.42); },

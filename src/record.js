@@ -3,8 +3,8 @@
 import { blankMeasure } from './data.js';
 
 /** PC 키 → 악기 (Shift를 같이 누르면 악센트) */
-export const KEYMAP = { ' ': 'bd', v: 'hf', f: 'sn', j: 'hh', k: 'ho', u: 'cr', i: 'rd', e: 't1', r: 't2', t: 'ft' };
-export const KEYLABEL = [['Space', '킥'], ['V', '하이햇 페달'], ['F', '스네어'], ['J', '하이햇'], ['K', '오픈 하이햇'], ['U', '크래시'], ['I', '라이드'], ['E', '하이탐'], ['R', '미드탐'], ['T', '플로어탐']];
+export const KEYMAP = { ' ': 'bd', v: 'hf', f: 'sn', d: 'rs', j: 'hh', k: 'ho', u: 'cr', i: 'rd', e: 't1', r: 't2', t: 'ft' };
+export const KEYLABEL = [['Space', '킥'], ['V', '하이햇 페달'], ['F', '스네어'], ['D', '림샷'], ['J', '하이햇'], ['K', '오픈 하이햇'], ['U', '크래시'], ['I', '라이드'], ['E', '하이탐'], ['R', '미드탐'], ['T', '플로어탐']];
 
 /**
  * 녹음 구간의 박 목록. base 마디부터 n마디, 곡이 짧으면 빈 마디를 붙임(곡을 직접 바꿈).
