@@ -656,7 +656,7 @@ function libList() {
         const rest = sorted(L).filter(x => !f.ids.includes(x.id));
         h.push(`<div class="lpick"><p>넣을 곡을 순서대로 누르세요</p><ul>${rest.map(x => { const k = picked.indexOf(x.id); return `<li><button class="lpk${k >= 0 ? ' on' : ''}" data-pk="${esc(x.id)}"><i>${k >= 0 ? k + 1 : ''}</i><b>${esc(x.title || '제목 없음')}</b><span>${meta1(x)}</span></button></li>`; }).join('') || '<li class="lempty">더 넣을 곡이 없어요</li>'}</ul>
           <div class="bar"><button class="btn" data-pcancel>취소</button><button class="btn pri" data-pok ${picked.length ? '' : 'disabled'}>${picked.length ? picked.length + '곡 넣기' : '곡을 고르세요'}</button></div></div>`);
-      } else h.push(`<button class="ladd" data-add>+ 곡 추가</button>`);
+      } else h.push(`<div class="ladds"><button class="ladd" data-add>+ 곡 추가</button><button class="ladd" data-addnew>+ 새 악보</button></div>`);
     }
     h.push('</section>');
   });
@@ -697,6 +697,11 @@ $('#lul').addEventListener('click', e => {
   if (t.closest('[data-fdel]')) { if (armedF !== fid) { armedF = fid; libList(); return; } removeFolder(lib, fid); armedF = menuF = null; libSave(); toast('폴더를 지웠어요 — 곡은 그대로 있어요'); return; }
   if (t.closest('[data-rm]')) { removeAt(lib, fid, +t.closest('[data-rm]').dataset.rm); libSave(); return; }
   if (t.closest('[data-add]')) { pickF = fid; picked = []; libList(); return; }
+  if (t.closest('[data-addnew]')) { // 폴더 안에서 바로 새 악보: 만들어서 이 폴더 끝에 넣고 열기
+    const ns = Object.assign(newSong(S.bpm), { id: uid() });
+    openSong(ns); addToFolder(lib, fid, [ns.id]); saveLib(lib); libClose();
+    toast(`'${f.name}'에 새 악보를 만들었어요`); return;
+  }
   const pk = t.closest('[data-pk]');
   if (pk) { const id = pk.dataset.pk, k = picked.indexOf(id); if (k >= 0) picked.splice(k, 1); else picked.push(id); libList(); return; }
   if (t.closest('[data-pcancel]')) { pickF = null; picked = []; libList(); return; }

@@ -497,7 +497,8 @@ body.perfing.pvid .vid .vrow,body.perfing.pvid .vid .abr{display:none!important}
 .lfi.on .lo b::after,.lall li.on .lo b::after{content:" · 열려 있음";color:var(--acc);font-weight:500;font-size:12px}
 .lrm,.lfb,.lexp{flex:none;height:34px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);padding:0 10px;font:500 13px "Noto Sans KR",sans-serif;cursor:pointer}
 .lfb.on{background:var(--ink);color:var(--bg)}
-.ladd{margin:4px 0 0 52px;height:36px;border:1.5px dashed var(--acc);border-radius:10px;background:none;color:var(--acc);padding:0 14px;font:600 14px "Noto Sans KR",sans-serif;cursor:pointer}
+.ladds{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0 52px}
+.ladd{height:36px;border:1.5px dashed var(--acc);border-radius:10px;background:none;color:var(--acc);padding:0 14px;font:600 14px "Noto Sans KR",sans-serif;cursor:pointer}
 .lpick{margin:6px 0 0 18px;padding:10px;border:1.5px solid var(--acc);border-radius:12px}
 .lpick p{margin:0 0 6px!important;font-size:13px!important}
 .lpick ul{list-style:none;margin:0;padding:0;max-height:240px;overflow-y:auto}
