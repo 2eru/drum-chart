@@ -26,7 +26,7 @@ export function initMetro(h) {
     $('#msubb').innerHTML = noteIcon(sub.id, eighth); $('#msubb').title = `박 쪼개기: ${sub.l}`;
     $('#msubp').innerHTML = subsOf(ts).map(s => `<button role="menuitemradio" aria-checked="${s.id === c.sub}" data-s="${s.id}" class="${s.id === c.sub ? 'on' : ''}" title="${s.l}">${noteIcon(s.id, eighth)}</button>`).join('');
     $('#msnd').innerHTML = SNDS.map(s => `<button data-s="${s.id}" class="${s.id === c.snd ? 'on' : ''}">${esc(s.l)}</button>`).join('');
-    $('#mvol').value = Math.round(c.vol * 100);
+    $('#mvol').value = Math.round(c.vol * 100); $('#mvolv').textContent = Math.round(c.vol * 100) + '%';
     $('#mmet').checked = !!S.metro;
     $('#mgo').textContent = h.player.clicking ? '■ 정지' : '▶ 시작';
     $('#mgo').classList.toggle('on', h.player.clicking);
@@ -48,7 +48,7 @@ export function initMetro(h) {
   $('#msubp').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { C().sub = b.dataset.s; subOpen(false); change(); } });
   el.addEventListener('pointerdown', e => { if (!$('#msubp').hidden && !e.target.closest('#msubp,#msubb')) subOpen(false); });
   $('#msnd').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { C().snd = b.dataset.s; change(); if (!h.player.clicking) h.player.clickPreview(3); } });
-  $('#mvol').addEventListener('input', e => { C().vol = +e.target.value / 100; h.save(); });
+  $('#mvol').addEventListener('input', e => { C().vol = +e.target.value / 100; $('#mvolv').textContent = e.target.value + '%'; h.save(); });
   $('#mvol').addEventListener('change', () => { if (!h.player.clicking) h.player.clickPreview(3); });
   $('#mbm').addEventListener('click', () => { h.setBpm(h.song().bpm - 1); render(); });
   $('#mbp').addEventListener('click', () => { h.setBpm(h.song().bpm + 1); render(); });

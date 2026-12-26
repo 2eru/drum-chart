@@ -36,7 +36,7 @@ export function defAcc(ts) {
   const m = meterOf(ts);
   return Array.from({ length: m.n }, (_, i) => (i === 0 ? 3 : m.g ? (i % m.g ? 1 : 2) : 2));
 }
-export const defClick = ts => ({ ts: '', acc: defAcc(ts), sub: 'q', snd: 'beep', vol: 0.8 });
+export const defClick = ts => ({ ts: '', acc: defAcc(ts), sub: 'q', snd: 'beep', vol: 1 });
 
 /**
  * 저장된 값 정리: 박 수가 다르면 그 박자의 기본 강조로, 쪼개기는 박자에 맞는 것만.
@@ -51,7 +51,7 @@ export function normClick(c, songTs, forSong) {
     ts: own, acc,
     sub: subsOf(ts).some(s => s.id === sub) ? sub : 'q',
     snd: SNDS.some(s => s.id === o.snd) ? o.snd : 'beep',
-    vol: Number.isFinite(+o.vol) && o.vol !== null ? Math.max(0, Math.min(1, +o.vol)) : 0.8,
+    vol: Number.isFinite(+o.vol) && o.vol !== null ? Math.max(0, Math.min(1.5, +o.vol)) : 1, // 0~150%
   };
 }
 

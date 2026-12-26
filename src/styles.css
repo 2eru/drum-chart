@@ -478,3 +478,4 @@ body.mob .ed>.hint{display:none} /* 키보드 단축키 안내라 폰에선 뺌 
 .foot .ver{margin-left:auto;align-self:center;font:500 11px Archivo,sans-serif;color:var(--mut);opacity:.7}
 .pact{flex-wrap:wrap;max-width:100%}
 body.perfing.pvid .vid .vrow,body.perfing.pvid .vid .abr{display:none!important} /* 공연 중 영상은 화면 + 재생 줄만 */
+.mvolv{min-width:44px;text-align:right;font:700 13px Archivo,sans-serif}

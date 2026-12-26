@@ -10,7 +10,7 @@ import { normClick, barClicks } from './click.js';
  * h.lat() 이어폰 지연(초): 화면 표시(재생 위치·깜빡임·카운트)를 이만큼 늦춰 들리는 소리에 맞춤
  */
 export function createPlayer(h) {
-  let ac, master, noise, openG = null, timer, raf, nextT, pos = null, ord = [], queue = [], playing = false, opt = {};
+  let ac, master, clickBus, noise, openG = null, timer, raf, nextT, pos = null, ord = [], queue = [], playing = false, opt = {};
 
   function init() {
     if (ac) return;
@@ -20,24 +20,30 @@ export function createPlayer(h) {
     master.gain.value = 0.8;
     master.connect(comp);
     comp.connect(ac.destination);
+    // 메트로놈 전용 길: 드럼 소리용 압축기를 안 거치고 크게 키운 뒤, 소리가 깨지지 않게 리미터로만 꼭대기를 눌러 줌
+    // (드럼을 치면서도 들리도록 — 압축기를 같이 쓰면 클릭이 드럼 소리에 눌려 작아짐)
+    const lim = ac.createDynamicsCompressor();
+    lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.06;
+    clickBus = ac.createGain(); clickBus.gain.value = 2.2;
+    clickBus.connect(lim); lim.connect(ac.destination);
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   const env = (g, t, p, dec) => { g.gain.setValueAtTime(Math.max(p, 0.0011), t); g.gain.exponentialRampToValueAtTime(0.001, t + dec); };
-  function nz(t, v, type, f, dec, p) {
+  function nz(t, v, type, f, dec, p, out = master) {
     const s = ac.createBufferSource(); s.buffer = noise;
     const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f;
     const g = ac.createGain(); env(g, t, p * v, dec);
-    s.connect(fl); fl.connect(g); g.connect(master);
+    s.connect(fl); fl.connect(g); g.connect(out);
     s.start(t, Math.random()); s.stop(t + dec + 0.05);
     return g;
   }
-  function tone(t, v, type, f0, f1, sw, dec, p) {
+  function tone(t, v, type, f0, f1, sw, dec, p, out = master) {
     const o = ac.createOscillator(); o.type = type;
     o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + sw);
     const g = ac.createGain(); env(g, t, p * v, dec);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + dec + 0.05);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dec + 0.05);
   }
   function choke(t) { if (openG) { openG.gain.cancelScheduledValues(t); openG.gain.setTargetAtTime(0.0001, t, 0.012); openG = null; } }
   const SND = {
@@ -64,10 +70,12 @@ export function createPlayer(h) {
   const click = (t, down) => tone(t, 1, 'sine', down ? 1800 : 1200, down ? 1790 : 1190, 0.02, 0.05, 0.35); // 녹음용 싱크 클릭
   // 메트로놈 클릭: lvl 3 강, 2 보통, 1 약, 0.5 분할. 소리 3종 × 곡 음량
   const LV = { 3: [1, 0], 2: [0.75, 1], 1: [0.42, 1], 0.5: [0.3, 2] }; // [크기, 음높이 단계]
+  // 드럼 소리 사이로 뚫고 나오게: 배음 많은 파형(사각·삼각) + 조금 긴 꼬리, 클릭 전용 길(clickBus)로
+  const CB = () => clickBus;
   const CLK = {
-    beep: (t, g, k) => { const f = [1800, 1200, 900][k]; tone(t, g, 'sine', f, f * 0.995, 0.02, 0.05, 0.4); },
-    wood: (t, g, k) => { const f = [1250, 900, 720][k]; tone(t, g, 'triangle', f, f * 0.9, 0.012, 0.045, 1); nz(t, g, 'bandpass', f * 2, 0.012, 0.35); },
-    tick: (t, g, k) => { const f = [3200, 2400, 2000][k]; tone(t, g, 'square', f, f, 0.005, 0.018, 0.22); },
+    beep: (t, g, k) => { const f = [1900, 1300, 1000][k]; tone(t, g, 'sine', f, f * 0.995, 0.02, 0.08, 0.9, CB()); tone(t, g, 'square', f, f, 0.01, 0.045, 0.28, CB()); },
+    wood: (t, g, k) => { const f = [1250, 900, 720][k]; tone(t, g, 'triangle', f, f * 0.9, 0.012, 0.06, 1.3, CB()); tone(t, g, 'square', f * 2, f * 1.8, 0.01, 0.025, 0.25, CB()); nz(t, g, 'bandpass', f * 2.2, 0.018, 0.9, CB()); },
+    tick: (t, g, k) => { const f = [3200, 2400, 2000][k]; tone(t, g, 'square', f, f, 0.005, 0.03, 0.6, CB()); nz(t, g, 'highpass', 5000, 0.012, 0.6, CB()); },
   };
   function clk(t, lvl, c) { const [g, k] = LV[lvl] || LV[2]; (CLK[c.snd] || CLK.beep)(t, g * c.vol, k); }
 
