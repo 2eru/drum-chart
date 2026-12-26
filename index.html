@@ -187,9 +187,9 @@
 <button id="fab" class="fab" aria-label="재생"><svg viewBox="0 0 14 14"><path d="M2 1l11 6-11 6z"/></svg></button>
 <div id="lib" class="dlg" hidden><div class="box lbx" role="dialog" aria-modal="true" aria-labelledby="lh">
   <div class="lhd"><h2 id="lh">곡 목록</h2><span id="lcount" class="lc"></span><button id="lclose" class="btn">닫기</button></div>
-  <div class="bar"><button id="lnew" class="btn pri">+ 새 악보</button><button id="ldup" class="btn">지금 악보 복제</button></div>
-  <ul id="lul" class="lul"></ul>
-  <div class="bar lft"><button id="lbak" class="btn">전체 백업 저장</button><label class="btn">백업 불러오기<input id="lres" type="file" accept=".json,application/json" hidden></label></div>
+  <div class="bar"><button id="lnew" class="btn pri">+ 새 악보</button><button id="lnf" class="btn">+ 새 폴더</button><button id="ldup" class="btn">지금 악보 복제</button><label class="btn">파일 불러오기<input id="limp" type="file" accept=".json,application/json" multiple hidden></label></div>
+  <div id="lul" class="lul"></div>
+  <div class="bar lft"><button id="lbak" class="btn">전체 백업 저장</button><label class="btn">백업 불러오기<input id="lres" type="file" accept=".json,application/json" multiple hidden></label></div>
   <p class="lnote">곡은 이 브라우저에만 저장돼요. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 백업해 두세요.</p>
 </div></div>
 <div id="perf" class="perf" hidden role="dialog" aria-modal="true" aria-label="공연 모드">

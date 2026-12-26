@@ -4,7 +4,8 @@ import { INST, TS, DIVS, PRE, DYN, NAV, preK, fromPre, blankMeasure, blankBeat, 
 import { labels, parts, partOf } from './notation.js';
 import { score, neededWidth, SVGCSS, noteIcon, tw } from './render.js';
 import { createPlayer } from './audio.js';
-import { loadLib, readSong, writeSong, setCurrent, removeSong, sorted, allSongs } from './store.js';
+import { loadLib, readSong, writeSong, setCurrent, removeSong, sorted, saveLib } from './store.js';
+import { newFolder, folder, renameFolder, removeFolder, addToFolder, removeAt, toggleIn, moveIn, foldersOf, songFile, folderFile, backupFile, parseImport } from './folders.js';
 import { savePng, saveFile, safeName } from './export.js';
 import { initVideo, videoClock } from './video.js';
 import { initRecorder } from './recorder.js';
@@ -597,21 +598,81 @@ const ago = t => {
   const d = new Date(t);
   return `${d.getMonth() + 1}월 ${d.getDate()}일`;
 };
-let armed = null; // 삭제 두 번 눌러 확인
+/*
+ * 곡 목록 = 폴더(세트리스트)들 + 전체 곡.
+ * 폴더엔 곡을 '가리키기'만 해서 한 곡이 여러 폴더에 들어감(고치면 모든 폴더에 반영). 폴더에서 빼도 곡은 남음.
+ * 넣는 길 두 가지: 폴더 안 "+ 곡 추가"(체크해서 한꺼번에, 체크한 순서대로) / 곡 줄의 "폴더" 버튼(폴더 칩을 눌러 넣고 빼기)
+ */
+let armed = null, armedF = null, menuF = null, pickF = null, picked = [], chipsFor = null;
+const meta1 = x => `${esc(x.ts)} · ${x.n}마디 · ${ago(x.t)}`;
+const entry = id => lib.list.find(x => x.id === id);
 function libList() {
-  $('#lul').innerHTML = sorted(lib).map(x => `<li class="${x.id === S.id ? 'on' : ''}">
-    <button class="lo" data-id="${esc(x.id)}"><b>${esc(x.title || '제목 없음')}</b><span>${esc(x.ts)} · ${x.n}마디 · ${ago(x.t)}</span></button>
-    <button class="lx${armed === x.id ? ' arm' : ''}" data-x="${esc(x.id)}" aria-label="삭제">${armed === x.id ? '정말 삭제' : '삭제'}</button></li>`).join('');
-  $('#lcount').textContent = `${lib.list.length}곡`;
+  const L = lib, h = [];
+  L.folders.forEach(f => {
+    const songs = f.ids.map(entry).filter(Boolean);
+    h.push(`<section class="lf${f.open ? ' open' : ''}" data-f="${esc(f.id)}">
+      <div class="lfh"><button class="lft" data-tog aria-expanded="${f.open}"><i>${f.open ? '▾' : '▸'}</i><b>${esc(f.name)}</b><small>${songs.length}곡</small></button><button class="lfm${menuF === f.id ? ' on' : ''}" data-fm aria-label="폴더 메뉴">⋯</button></div>`);
+    if (menuF === f.id) h.push(`<div class="lfmenu"><input class="lfn" value="${esc(f.name)}" maxlength="40" aria-label="폴더 이름"><button class="btn" data-ren>이름 저장</button><button class="btn" data-fexp ${songs.length ? '' : 'disabled'}>폴더 내보내기</button><button class="btn lfdel${armedF === f.id ? ' arm' : ''}" data-fdel>${armedF === f.id ? '정말 삭제 (곡은 남아요)' : '폴더 삭제'}</button></div>`);
+    if (f.open) {
+      h.push('<ol class="lfl">' + songs.map((x, k) => `<li class="lfi${x.id === S.id ? ' on' : ''}" data-k="${k}"><span class="dh" aria-label="끌어서 순서 바꾸기">≡</span><button class="lo" data-id="${esc(x.id)}"><b><em>${k + 1}.</em> ${esc(x.title || '제목 없음')}</b><span>${meta1(x)}</span></button><button class="lrm" data-rm="${k}" aria-label="폴더에서 빼기">빼기</button></li>`).join('') + '</ol>');
+      if (pickF === f.id) {
+        const rest = sorted(L).filter(x => !f.ids.includes(x.id));
+        h.push(`<div class="lpick"><p>넣을 곡을 순서대로 누르세요</p><ul>${rest.map(x => { const k = picked.indexOf(x.id); return `<li><button class="lpk${k >= 0 ? ' on' : ''}" data-pk="${esc(x.id)}"><i>${k >= 0 ? k + 1 : ''}</i><b>${esc(x.title || '제목 없음')}</b><span>${meta1(x)}</span></button></li>`; }).join('') || '<li class="lempty">더 넣을 곡이 없어요</li>'}</ul>
+          <div class="bar"><button class="btn" data-pcancel>취소</button><button class="btn pri" data-pok ${picked.length ? '' : 'disabled'}>${picked.length ? picked.length + '곡 넣기' : '곡을 고르세요'}</button></div></div>`);
+      } else h.push(`<button class="ladd" data-add>+ 곡 추가</button>`);
+    }
+    h.push('</section>');
+  });
+  h.push(`<div class="lallh">전체 곡 <small>${L.list.length}곡 · 최근 수정 순</small></div><ul class="lall">` + sorted(L).map(x => {
+    const fs = foldersOf(L, x.id);
+    return `<li class="${x.id === S.id ? 'on' : ''}"><div class="lrow">
+      <button class="lo" data-id="${esc(x.id)}"><b>${esc(x.title || '제목 없음')}</b><span>${meta1(x)}${fs.length ? ' · 📁 ' + fs.map(f => esc(f.name)).join(', ') : ''}</span></button>
+      <button class="lfb${chipsFor === x.id ? ' on' : ''}" data-chips="${esc(x.id)}">폴더</button><button class="lexp" data-exp="${esc(x.id)}" aria-label="파일로 내보내기">내보내기</button>
+      <button class="lx${armed === x.id ? ' arm' : ''}" data-x="${esc(x.id)}" aria-label="삭제">${armed === x.id ? '정말 삭제' : '삭제'}</button></div>
+      ${chipsFor === x.id ? `<div class="lchips">${L.folders.map(f => `<button class="lchip${f.ids.includes(x.id) ? ' on' : ''}" data-chip="${esc(f.id)}" data-sid="${esc(x.id)}">${f.ids.includes(x.id) ? '✓ ' : '+ '}${esc(f.name)}</button>`).join('')}<button class="lchip new" data-chipnew="${esc(x.id)}">+ 새 폴더</button></div>` : ''}</li>`;
+  }).join('') + '</ul>');
+  $('#lul').innerHTML = h.join('');
+  $('#lcount').textContent = `${L.list.length}곡 · 폴더 ${L.folders.length}개`;
 }
-function libOpen() { armed = null; libList(); $('#lib').hidden = false; }
+function libOpen() { armed = armedF = menuF = pickF = chipsFor = null; picked = []; libList(); $('#lib').hidden = false; }
 const libClose = () => { $('#lib').hidden = true; };
+const libSave = () => { saveLib(lib); libList(); };
 $('#libb').addEventListener('click', libOpen);
 $('#lclose').addEventListener('click', libClose);
 $('#lib').addEventListener('click', e => { if (e.target.id === 'lib') libClose(); });
+$('#lnf').addEventListener('click', () => {
+  const f = newFolder(lib, ''); menuF = f.id; libSave();
+  const i = $('#lul .lfn'); if (i) { i.focus(); i.select(); }
+  toast('폴더 이름을 적고 "이름 저장"을 누르세요');
+});
 $('#lul').addEventListener('click', e => {
-  const o = e.target.closest('.lo'), x = e.target.closest('.lx');
-  if (o) { const s = readSong(o.dataset.id); if (s) { openSong(s); libClose(); } else toast('이 곡을 읽지 못했어요'); return; }
+  const t = e.target, sec = t.closest('.lf'), fid = sec && sec.dataset.f, f = fid && folder(lib, fid);
+  const o = t.closest('.lo');
+  if (o && !t.closest('.lpick')) { const s = readSong(o.dataset.id); if (s) { openSong(s); libClose(); } else toast('이 곡을 읽지 못했어요'); return; }
+  if (t.closest('[data-tog]')) { f.open = !f.open; if (!f.open && pickF === fid) pickF = null; libSave(); return; }
+  if (t.closest('[data-fm]')) { menuF = menuF === fid ? null : fid; armedF = null; libList(); return; }
+  if (t.closest('[data-ren]')) { renameFolder(lib, fid, sec.querySelector('.lfn').value); menuF = null; libSave(); return; }
+  if (t.closest('[data-fexp]')) {
+    const songs = f.ids.map(readSong).filter(Boolean);
+    saveFile(`${safeName(f.name)}.drum.json`, JSON.stringify(folderFile(f.name, songs)));
+    toast(`'${f.name}' ${songs.length}곡을 파일 하나로 내보냈어요`); return;
+  }
+  if (t.closest('[data-fdel]')) { if (armedF !== fid) { armedF = fid; libList(); return; } removeFolder(lib, fid); armedF = menuF = null; libSave(); toast('폴더를 지웠어요 — 곡은 그대로 있어요'); return; }
+  if (t.closest('[data-rm]')) { removeAt(lib, fid, +t.closest('[data-rm]').dataset.rm); libSave(); return; }
+  if (t.closest('[data-add]')) { pickF = fid; picked = []; libList(); return; }
+  const pk = t.closest('[data-pk]');
+  if (pk) { const id = pk.dataset.pk, k = picked.indexOf(id); if (k >= 0) picked.splice(k, 1); else picked.push(id); libList(); return; }
+  if (t.closest('[data-pcancel]')) { pickF = null; picked = []; libList(); return; }
+  if (t.closest('[data-pok]')) { const n = addToFolder(lib, fid, picked); pickF = null; picked = []; libSave(); toast(`'${f.name}'에 ${n}곡을 넣었어요`); return; }
+  const ch = t.closest('[data-chips]');
+  if (ch) { chipsFor = chipsFor === ch.dataset.chips ? null : ch.dataset.chips; libList(); return; }
+  const cp = t.closest('[data-chip]');
+  if (cp) { const on = toggleIn(lib, cp.dataset.chip, cp.dataset.sid); libSave(); toast(on ? `'${folder(lib, cp.dataset.chip).name}'에 넣었어요` : '폴더에서 뺐어요'); return; }
+  const cn = t.closest('[data-chipnew]');
+  if (cn) { const nf = newFolder(lib, ''); toggleIn(lib, nf.id, cn.dataset.chipnew); menuF = nf.id; libSave(); const i = $('#lul .lfn'); if (i) { i.focus(); i.select(); } $('#lul').scrollTop = 0; toast('새 폴더에 넣었어요 — 이름을 적어 주세요'); return; }
+  const ex = t.closest('[data-exp]');
+  if (ex) { const s = readSong(ex.dataset.exp); if (s) { saveFile(`${safeName(s.title)}.drum.json`, JSON.stringify(songFile(s))); toast('파일로 내보냈어요'); } return; }
+  const x = t.closest('.lx');
   if (x) {
     const id = x.dataset.x;
     if (armed !== id) { armed = id; libList(); return; }
@@ -620,23 +681,49 @@ $('#lul').addEventListener('click', e => {
     libList(); toast('곡을 삭제했어요');
   }
 });
+$('#lul').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('lfn')) e.target.closest('.lf').querySelector('[data-ren]').click(); });
+
+/* 폴더 안 순서: ≡ 손잡이를 끌어서 (마우스·손가락 둘 다) */
+$('#lul').addEventListener('pointerdown', e => {
+  const hnd = e.target.closest('.dh'); if (!hnd) return;
+  e.preventDefault();
+  const li = hnd.closest('.lfi'), ol = li.parentElement, fid = li.closest('.lf').dataset.f, from = +li.dataset.k;
+  li.classList.add('drag'); // (줄을 DOM에서 옮기면 포인터 캡처가 풀려서, 문서 전체에서 듣기)
+  const move = ev => {
+    const sibs = [...ol.children].filter(c => c !== li);
+    const after = sibs.find(c => { const r = c.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+    ol.insertBefore(li, after || null);
+  };
+  const up = () => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    const to = [...ol.children].indexOf(li);
+    moveIn(lib, fid, from, to); libSave();
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
+
 $('#lnew').addEventListener('click', () => { openSong(Object.assign(newSong(S.bpm), { id: uid() })); libClose(); toast('새 악보를 만들었어요'); });
 $('#ldup').addEventListener('click', () => { const c = JSON.parse(JSON.stringify(S)); c.id = uid(); c.title = (S.title || '제목 없음') + ' 사본'; openSong(c); libClose(); toast('지금 악보를 복제했어요'); });
 $('#lbak').addEventListener('click', () => {
   const d = new Date(), tag = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  saveFile(`drum-chart-backup-${tag}.json`, JSON.stringify({ app: 'drum-chart', v: 1, songs: allSongs(lib) }));
+  const songs = lib.list.map(x => readSong(x.id)).filter(Boolean);
+  saveFile(`drum-chart-backup-${tag}.json`, JSON.stringify(backupFile(lib, songs)));
 });
-$('#lres').addEventListener('change', async e => {
-  const f = e.target.files[0];
-  e.target.value = '';
-  if (!f) return;
-  try {
-    const o = JSON.parse(await f.text()), arr = Array.isArray(o.songs) ? o.songs : [o];
-    let n = 0;
-    arr.forEach(s => { try { const x = fix(s); x.id = uid(); writeSong(lib, x); n++; } catch (err) { /* 건너뜀 */ } });
-    libList(); toast(n ? `${n}곡을 가져왔어요` : '가져올 곡이 없어요');
-  } catch (err) { toast('파일을 읽을 수 없어요'); }
-});
+/** 파일 불러오기 (곡·폴더·전체 백업 모두, 여러 개 한꺼번에) — 곡은 새 곡으로 추가, 폴더는 새 폴더로 */
+async function importFiles(files) {
+  let ns = 0, nf = 0, bad = 0;
+  for (const file of files) {
+    try {
+      const { songs, folders } = parseImport(JSON.parse(await file.text()));
+      if (!songs.length) { bad++; continue; }
+      const ids = songs.map(sd => { try { const x = fix(sd); x.id = uid(); writeSong(lib, x); ns++; return x.id; } catch (err) { return null; } });
+      [...folders].reverse().forEach(fd => { const f = newFolder(lib, fd.name); addToFolder(lib, f.id, fd.idx.map(i => ids[i]).filter(Boolean)); nf++; });
+    } catch (err) { bad++; }
+  }
+  saveLib(lib); libList();
+  toast(ns ? `${ns}곡${nf ? `, 폴더 ${nf}개` : ''}를 가져왔어요${bad ? ` (못 읽은 파일 ${bad}개)` : ''}` : '가져올 곡이 없어요');
+}
+['#lres', '#limp'].forEach(sel => $(sel).addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) importFiles(fs); }));
 
 /* ---------- 공유 코드 ---------- */
 let dmode = '';

@@ -1,6 +1,7 @@
 // 곡 목록 저장소 (브라우저 localStorage). 곡마다 따로 저장해서 한 곡이 깨져도 나머지는 남음
 
 import { fix, sample, uid } from './data.js';
+import { ensureFolders, forget } from './folders.js';
 
 const LIB = 'drumchart-lib', SONG = id => 'drumchart-song-' + id, OLD = 'drumscore-v1';
 const mem = {}; // localStorage를 못 쓰는 환경에서 임시로
@@ -25,8 +26,11 @@ export function loadLib() {
     lib.cur = first.id;
     set(LIB, JSON.stringify(lib));
   }
-  return lib;
+  return ensureFolders(lib);
 }
+
+/** 목록(폴더 포함) 저장 */
+export function saveLib(lib) { set(LIB, JSON.stringify(lib)); }
 
 export function readSong(id) {
   try { const s = fix(JSON.parse(get(SONG(id)))); s.id = id; return s; } catch (e) { return null; }
@@ -44,6 +48,7 @@ export function setCurrent(lib, id) { lib.cur = id; set(LIB, JSON.stringify(lib)
 export function removeSong(lib, id) {
   del(SONG(id));
   lib.list = lib.list.filter(x => x.id !== id);
+  forget(lib, id); // 폴더에서도 뺌
   set(LIB, JSON.stringify(lib));
 }
 

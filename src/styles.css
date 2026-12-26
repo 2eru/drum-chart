@@ -139,8 +139,6 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .lbx{max-width:560px;max-height:86vh;display:flex;flex-direction:column}
 .lhd{display:flex;align-items:center;gap:10px;margin-bottom:10px}.lhd h2{margin:0}.lc{color:var(--mut);font-size:14px;flex:1}
 .lul{list-style:none;margin:0 0 8px;padding:0;overflow-y:auto;flex:1;min-height:80px;border-top:1px solid var(--line)}
-.lul li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
-.lul li.on .lo b::after{content:" · 열려 있음";color:var(--acc);font-weight:500;font-size:13px}
 .lo{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;background:none;text-align:left;padding:8px 4px;min-height:44px}
 .lo b{font-size:16px}.lo span{font-size:13px;color:var(--mut)}
 .lx{flex:none;height:36px;border:1px solid var(--line);border-radius:8px;background:none;padding:0 10px;font-size:13px;color:var(--mut)}
@@ -479,3 +477,43 @@ body.mob .ed>.hint{display:none} /* 키보드 단축키 안내라 폰에선 뺌 
 .pact{flex-wrap:wrap;max-width:100%}
 body.perfing.pvid .vid .vrow,body.perfing.pvid .vid .abr{display:none!important} /* 공연 중 영상은 화면 + 재생 줄만 */
 .mvolv{min-width:44px;text-align:right;font:700 13px Archivo,sans-serif}
+/* 곡 목록: 폴더(세트리스트) + 전체 곡 */
+.lul{display:flex;flex-direction:column}
+.lf{border-bottom:1px solid var(--line);padding:2px 0 6px}
+.lfh{display:flex;align-items:center;gap:6px}
+.lft{flex:1;display:flex;align-items:center;gap:8px;min-height:44px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;padding:0 4px;font:inherit}
+.lft i{font-style:normal;width:14px;color:var(--mut)}.lft b{font-size:16px}.lft small{color:var(--mut);font-size:12px}
+.lf.open .lft b::before{content:"📁 "}.lf:not(.open) .lft b::before{content:"📁 "}
+.lfm{width:40px;height:36px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font-size:18px;cursor:pointer}
+.lfm.on{background:var(--ink);color:var(--bg)}
+.lfmenu{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 8px 26px}
+.lfmenu .lfn{flex:1 1 160px;height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink);font:600 15px "Noto Sans KR",sans-serif}
+.lfmenu .lfdel{color:#c42815}.lfmenu .lfdel.arm{background:#c42815;color:#fff;border-color:#c42815}
+.lfl{list-style:none;margin:0;padding:0 0 0 18px}
+.lfi{display:flex;align-items:center;gap:6px;border-radius:10px;padding:2px 0}
+.lfi.drag{background:var(--cell);box-shadow:0 6px 18px rgba(0,0,0,.2);position:relative;z-index:2}
+.lfi .dh{flex:none;width:34px;height:40px;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:18px;cursor:grab;touch-action:none;user-select:none}
+.lfi .lo em{font-style:normal;color:var(--acc);margin-right:2px}
+.lfi.on .lo b::after,.lall li.on .lo b::after{content:" · 열려 있음";color:var(--acc);font-weight:500;font-size:12px}
+.lrm,.lfb,.lexp{flex:none;height:34px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);padding:0 10px;font:500 13px "Noto Sans KR",sans-serif;cursor:pointer}
+.lfb.on{background:var(--ink);color:var(--bg)}
+.ladd{margin:4px 0 0 52px;height:36px;border:1.5px dashed var(--acc);border-radius:10px;background:none;color:var(--acc);padding:0 14px;font:600 14px "Noto Sans KR",sans-serif;cursor:pointer}
+.lpick{margin:6px 0 0 18px;padding:10px;border:1.5px solid var(--acc);border-radius:12px}
+.lpick p{margin:0 0 6px!important;font-size:13px!important}
+.lpick ul{list-style:none;margin:0;padding:0;max-height:240px;overflow-y:auto}
+.lpk{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;cursor:pointer;padding:2px 6px;font:inherit}
+.lpk i{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font:700 13px Archivo,sans-serif;font-style:normal}
+.lpk.on{background:var(--cell)}.lpk.on i{background:var(--acc);border-color:var(--acc);color:#fff}
+.lpk b{flex:1;font-size:15px}.lpk span{font-size:12px;color:var(--mut)}
+.lempty{padding:10px;color:var(--mut);font-size:13px}
+.lallh{padding:12px 4px 4px;font-weight:700}.lallh small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}
+.lall{list-style:none;margin:0;padding:0}
+.lall>li{border-bottom:1px solid var(--line);padding:4px 0}
+.lrow{display:flex;align-items:center;gap:6px}
+.lchips{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 4px}
+.lchip{height:32px;border:1.5px solid var(--line);border-radius:16px;background:none;color:var(--ink);padding:0 12px;font:500 13px "Noto Sans KR",sans-serif;cursor:pointer}
+.lchip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.lchip.new{border-style:dashed;color:var(--mut)}
+@media (max-width:560px){.lrow{gap:4px}.lrm,.lfb,.lexp,.lx{padding:0 7px!important;font-size:12px!important}.lrow .lo span{font-size:11px}}
+.lo{min-width:0;color:var(--ink);cursor:pointer}.lo b,.lo span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbx>.bar{justify-content:flex-start;flex-wrap:wrap}

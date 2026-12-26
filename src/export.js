@@ -50,7 +50,7 @@ export async function saveFile(name, data) {
     try { await dl.save({ filename: name, data }); toast('저장했어요'); return true; }
     catch (e) { if (e && e.code !== 'declined') toast('저장하지 못했어요'); return false; }
   }
-  const blob = data instanceof Blob ? data : new Blob([data]);
+  const blob = data instanceof Blob ? data : new Blob([data], { type: /\.json$/.test(name) ? 'application/json' : 'application/octet-stream' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
