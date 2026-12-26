@@ -79,3 +79,25 @@ test('파트 마디 수 바꾸기: 늘리면 끝에 %, 줄이면 끝에서 지�
   assert.equal(resizePart(s, 0, 0), -3); // 최소 1마디
   assert.deepEqual(parts(s).map(p => p.name + (p.end - p.start + 1)), ['Intro1', 'Verse1']);
 });
+
+test('송폼 글 읽기: - 로 나누고, 숫자 괄호는 마디 수·나머지는 큐', async () => {
+  const { parseForm } = await import('../src/part.js');
+  assert.deepEqual(parseForm('전주 (4) (1,4도)-V-간주(4)-V-C-Inter(2 마디)-tag'), [
+    { name: '전주', n: 4, cue: '1,4도' }, { name: 'V', n: null, cue: '' }, { name: '간주', n: 4, cue: '' },
+    { name: 'V', n: null, cue: '' }, { name: 'C', n: null, cue: '' }, { name: 'Inter', n: 2, cue: '' }, { name: 'tag', n: null, cue: '' }]);
+  assert.deepEqual(parseForm(' A — B → C（4） - - ').map(x => x.name + (x.n ?? '')), ['A', 'B', 'C4']);
+});
+
+test('송폼 적용: 처음 나온 이름은 8마디, 다시 나오면 앞 파트 복사, 새 곡 빈 마디는 대체', async () => {
+  const { parseForm, applyForm } = await import('../src/part.js');
+  const { newSong } = await import('../src/data.js');
+  const s = newSong();
+  applyForm(s, parseForm('전주(4)(1,4도)-V-간주(4)-V-C'), 'append');
+  assert.deepEqual(parts(s).map(p => p.name + (p.end - p.start + 1)), ['전주4', 'V8', '간주4', 'V8', 'C8']);
+  assert.equal(s.m[0].cue, '1,4도');
+  const v2 = parts(s)[3].start; s.m[v2].b[0].n.sn[0] = 1; // 가장 최근 V를 고친 뒤 붙이면 그걸 복사
+  applyForm(s, parseForm('V-tag(2)'), 'append');
+  const ps = parts(s); assert.equal(s.m[ps[5].start].b[0].n.sn[0], 1); assert.equal(ps[5].n, 3);
+  applyForm(s, parseForm('A(2)-A'), 'replace');
+  assert.deepEqual(parts(s).map(p => p.name + p.n + ':' + (p.end - p.start + 1)), ['A1:2', 'A2:2']);
+});

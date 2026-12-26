@@ -297,7 +297,7 @@ body.recording .gw{box-shadow:inset 0 0 0 2px var(--acc)}
 .pb small{font:500 11px Archivo,sans-serif;color:#888}
 .pb.on{background:#111;color:#fff;border-color:#111}.pb.on small{color:#bbb}
 .pdup{flex:none;height:32px;border:1px solid #d8d2c8;border-radius:8px;background:#fff;color:#333;padding:0 10px;font:500 13px "Noto Sans KR",sans-serif;cursor:pointer}
-.pbar.one .pbtns::before{content:"+ 로 파트(Intro, Verse…)를 추가하세요";font-size:12px;color:#999;align-self:center;order:2}
+.pbar.one .pbtns::before{content:"+ 로 파트를 추가하거나, 송폼 붙여넣기";font-size:12px;color:#999;align-self:center;order:2}
 .pbar.one .pbtns .pb{display:none}
 .padd-b{flex:none;width:32px;height:32px;border:1.5px dashed #999;border-radius:4px;background:#fff;color:#555;font:600 18px Archivo,sans-serif;cursor:pointer;order:1}
 .padd-b:hover{border-color:var(--acc);color:var(--acc)}
@@ -315,7 +315,7 @@ body.recording .gw{box-shadow:inset 0 0 0 2px var(--acc)}
 .prow{display:flex;justify-content:flex-end;gap:6px}
 .prow button{height:34px;border:1px solid #d8d2c8;border-radius:8px;background:#fff;padding:0 14px;font:600 13px "Noto Sans KR",sans-serif;cursor:pointer}
 .prow .pri{background:var(--acc);color:#fff;border-color:var(--acc)}
-.pbar.one .pdup,.pbar.one .vmode{display:none}
+.pbar.one #pdup,.pbar.one .vmode{display:none} /* 송폼 붙여넣기는 빈 새 곡에서 제일 필요하니 남김 */
 
 /* 악보 크기 */
 .zoom{display:inline-flex;align-items:center;flex:none;background:#efeae2;border-radius:9px;padding:2px}
@@ -517,3 +517,12 @@ body.perfing.pvid .vid .vrow,body.perfing.pvid .vid .abr{display:none!important}
 @media (max-width:560px){.lrow{gap:4px}.lrm,.lfb,.lexp,.lx{padding:0 7px!important;font-size:12px!important}.lrow .lo span{font-size:11px}}
 .lo{min-width:0;color:var(--ink);cursor:pointer}.lo b,.lo span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lbx>.bar{justify-content:flex-start;flex-wrap:wrap}
+/* 송폼 붙여넣기 */
+.fbx{max-width:520px;display:flex;flex-direction:column;gap:10px}.fbx h2{margin:0}.fbx p{margin:0!important;font-size:13px!important}
+#ftx{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);font:600 15px/1.5 "Noto Sans KR",sans-serif;resize:vertical}
+.fpv{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;align-items:center}
+.fp{display:inline-flex;align-items:baseline;gap:4px;height:30px;padding:0 10px;border:1.5px solid var(--ink);border-radius:6px;font:700 14px Archivo,"Noto Sans KR",sans-serif;line-height:28px}
+.fp small{font-weight:500;color:var(--mut);font-size:11px}.fp.old{opacity:.35;border-style:dashed}
+.fe{color:var(--mut);font-size:13px}.ft{flex-basis:100%;font-size:12px;color:var(--mut)}
+.fmode button{flex:1}
+.fmode[hidden]{display:none}

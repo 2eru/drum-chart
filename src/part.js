@@ -78,3 +78,36 @@ export function resizePart(song, start, n) {
   else if (d < 0) song.m.splice(p.start + want, -d);
   return d;
 }
+
+/**
+ * 송폼 글 읽기: "전주 (4) (1,4도)-V-간주(4)-V-V-C-tag" → [{ name, n, cue }]
+ * - '-'(–, —, →, > 도)로 나눔
+ * - 괄호 안이 숫자(뒤에 '마디'·'bar' 붙어도 됨)면 마디 수, 아니면 큐로
+ * - n이 null이면 정해지지 않음(앞에 같은 이름이 있으면 그걸 복사, 처음이면 기본 마디 수)
+ */
+export function parseForm(text) {
+  return String(text || '').split(/\s*(?:-|–|—|→|>)\s*/).map(tok => {
+    let n = null; const cues = [];
+    const name = tok.replace(/[(（]([^)）]*)[)）]/g, (_, g) => {
+      const m = g.trim().match(/^(\d{1,3})\s*(마디|bars?)?$/i);
+      if (m && n == null) n = Math.max(1, Math.min(MAXN, +m[1])); else if (g.trim()) cues.push(g.trim());
+      return ' ';
+    }).replace(/\s+/g, ' ').trim().slice(0, 30);
+    return { name, n, cue: cues.join(' ').slice(0, 40) };
+  }).filter(x => x.name);
+}
+
+/**
+ * 송폼 적용: mode 'append' 곡 끝에 붙이기 / 'replace' 전부 바꾸기.
+ * 마디 수를 안 적은 파트: 앞에(곡에 이미 있는 것 포함) 같은 이름이 있으면 가장 최근 것을 통째로 복사, 처음이면 def마디(첫 마디 + %).
+ * 반환: 만든 파트 수
+ */
+export function applyForm(song, items, mode, def = 8) {
+  if (mode === 'replace') song.m = [];
+  items.forEach(it => {
+    const r = addPart(song, song.m.length - 1, { name: it.name, n: it.n ?? def, copy: it.n == null });
+    if (it.cue) song.m[r.start].cue = it.cue;
+  });
+  if (!song.m.length) song.m.push(blankMeasure(song.ts));
+  return items.length;
+}

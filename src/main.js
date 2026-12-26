@@ -14,7 +14,7 @@ import { initPip } from './pip.js';
 import { copyMeasures, pasteOver, pasteInsert, readClip } from './clip.js';
 import { initPerf } from './perf.js';
 import { initMetro } from './metro-ui.js';
-import { addPart, findPart, MAXN, renamePart, deletePart, sameName, resizePart } from './part.js';
+import { addPart, findPart, MAXN, renamePart, deletePart, sameName, resizePart, parseForm, applyForm } from './part.js';
 import { $, $$, esc, toast } from './dom.js';
 
 /* ---------- 상태 ---------- */
@@ -588,6 +588,43 @@ $('#pedit').addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.stopPropagation(); closeEdit(); }
 });
 document.addEventListener('pointerdown', e => { if (editP && !e.target.closest('#pedit,#pbtns')) closeEdit(); });
+
+/* ---------- 송폼 붙여넣기 ---------- */
+let fmode = 'append';
+const songEmpty = () => S.m.every(m => !m.mode && !m.sec && !m.cue && m.b.every(b => Object.values(b.n).every(a => a.every(v => !v))));
+function formPreview() {
+  const items = parseForm($('#ftx').value);
+  $('#fok').disabled = !items.length;
+  if (!items.length) { $('#fpv').innerHTML = '<span class="fe">파트를 적으면 여기 미리 보여요</span>'; return; }
+  const T = JSON.parse(JSON.stringify(S)); // 복사본에 해 보고 결과만 보여 줌
+  applyForm(T, items, songEmpty() ? 'append' : fmode);
+  const ps = parts(T), newStart = songEmpty() || fmode === 'replace' ? 0 : ps.findIndex(p => p.start >= S.m.length);
+  $('#fpv').innerHTML = ps.map((p, i) => `<span class="fp${i < newStart ? ' old' : ''}">${esc(p.name)}${p.n > 1 ? String(p.n).split('').map(d => SUB[d]).join('') : ''}<small>${p.end - p.start + 1}</small></span>`).join('')
+    + `<div class="ft">${items.length}개 파트 · 합계 ${T.m.length}마디</div>`;
+}
+function formOpen() {
+  fmode = 'append'; $('#ftx').value = '';
+  $('#fmode').hidden = songEmpty();
+  $$('#fmode button').forEach(b => b.classList.toggle('on', b.dataset.m === fmode));
+  formPreview(); $('#fdlg').hidden = false; $('#ftx').focus();
+}
+const formClose = () => { $('#fdlg').hidden = true; };
+$('#pform2').addEventListener('click', formOpen);
+$('#ftx').addEventListener('input', formPreview);
+$('#fmode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fmode = b.dataset.m; $$('#fmode button').forEach(x => x.classList.toggle('on', x === b)); formPreview(); });
+$('#fx').addEventListener('click', formClose);
+$('#fdlg').addEventListener('click', e => { if (e.target.id === 'fdlg') formClose(); });
+$('#fdlg').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); formClose(); } });
+$('#fok').addEventListener('click', () => {
+  const items = parseForm($('#ftx').value); if (!items.length) return;
+  if (player.playing) player.stop();
+  snap();
+  const was = songEmpty(), before = S.m.length, mode = was ? 'append' : fmode;
+  applyForm(S, items, mode);
+  sel = mode === 'replace' || was ? 0 : Math.min(before, S.m.length - 1); // 새로 만든 첫 파트로
+  anc = null; revealed = -1; formClose(); refresh();
+  toast(`파트 ${items.length}개를 만들었어요${mode === 'replace' ? ' — 되돌리기로 이전 송폼을 복구할 수 있어요' : ''}`);
+});
 
 /* ---------- 곡 목록 ---------- */
 const ago = t => {
