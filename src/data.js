@@ -40,7 +40,10 @@ export const NAV = [['', '없음'], ['segno', '𝄋 Segno'], ['coda', '⊕ Coda'
 export const NAVT = { tocoda: 'To Coda', dsc: 'D.S. al Coda', dsf: 'D.S. al Fine', dcc: 'D.C. al Coda', dcf: 'D.C. al Fine', fine: 'Fine' };
 
 // 마디에 붙는 표기(반복, 섹션, 메모, 셈여림, 진행 기호, %·슬래시)
-export const META = { rs: 0, re: 0, rc: 2, sec: '', cue: '', cb: 0, dyn: '', hp: '', nav: '', mode: '', br: 0 };
+export const META = { rs: 0, re: 0, rc: 2, sec: '', cue: '', cb: 0, dyn: '', hp: '', nav: '', mode: '', br: 0, ts: '' }; // ts: 이 마디만 다른 박자('' = 곡 박자)
+
+/** 마디의 실제 박자: 이 마디만 정한 박자(곡과 같은 종류 — x/4끼리, x/8끼리)가 있으면 그것, 아니면 곡 박자 */
+export const tsOf = (song, m) => (m && m.ts && TS[m.ts] && TS[m.ts].c === TS[song.ts].c ? m.ts : song.ts);
 // 한 줄 마디 수 (악보 줄 나누기, PC 기준. 폰은 최대 4마디로 자동). 'auto'는 화면 폭에 맞춤
 export const MPL = [2, 4, 8, 'auto'];
 
@@ -123,8 +126,9 @@ export function fix(o) {
   const id = o && typeof o.id === 'string' ? o.id.slice(0, 40) : undefined;
   o = migrate(o);
   if (!o || !TS[o.ts] || !Array.isArray(o.m) || !o.m.length) throw new Error('bad score');
-  const t = TS[o.ts], ok = DIVS[t.c].map(x => x.d);
-  const m = o.m.slice(0, 999).map(x => ({
+  const T0 = TS[o.ts], ok = DIVS[T0.c].map(x => x.d);
+  const m = o.m.slice(0, 999).map(x => { const mt = x && TS[x.ts] && TS[x.ts].c === T0.c && x.ts !== o.ts ? x.ts : '', t = TS[mt || o.ts]; return {
+    ts: mt,
     rs: x && x.rs ? 1 : 0, re: x && x.re ? 1 : 0, br: x && x.br ? 1 : 0, rc: Math.min(8, Math.max(2, +(x && x.rc) || 2)),
     sec: str(x && x.sec, 24), cue: str(x && x.cue, 40), cb: Math.min(t.n - 1, Math.max(0, Math.floor(+(x && x.cb)) || 0)),
     dyn: x && DYN.includes(x.dyn) ? x.dyn : '', hp: x && (x.hp === '<' || x.hp === '>') ? x.hp : '',
@@ -136,7 +140,7 @@ export function fix(o) {
         return Number.isInteger(v) && v >= 0 && v < 16 ? v : 0;
       })])) };
     }),
-  }));
+  }; });
   const out = { v: 2, title: str(o.title, 60), bpm: Math.min(240, Math.max(30, Math.round(+o.bpm * 10) / 10 || 96)), ts: o.ts,
     loop: o.loop !== false, metro: !!o.metro, range: o.range === 'sel' || o.range === 'start' ? o.range : 'from', // 옛 'all'은 기본(선택 마디부터)으로
     feel: str(o.feel, 40), artist: str(o.artist, 60), memo: str(o.memo, 1000), mpl: MPL.includes(o.mpl) ? o.mpl : 8, m,
@@ -164,8 +168,10 @@ export function changeTs(song, ts) {
   let moved = 0, lost = 0;
   const map = d => (nt.c === oc ? d : nt.c ? (d <= 3 ? 3 : d <= 6 ? 6 : 12) : d === 12 ? 8 : d);
   song.m = song.m.map(m => {
-    m.b.slice(nt.n).forEach(bt => INST.forEach(i => { lost += bt.n[i.id].filter(Boolean).length; }));
-    return { ...metaOf(m), cb: Math.min(m.cb, nt.n - 1), b: Array.from({ length: nt.n }, (_, bi) => {
+    // 이 마디만 다른 박자: 새 곡 박자와 같은 종류면 그대로 두고(같아지면 지움), 종류가 바뀌면 곡 박자로
+    const own = m.ts && TS[m.ts] && TS[m.ts].c === nt.c && m.ts !== ts ? m.ts : '', n = TS[own || ts].n;
+    m.b.slice(n).forEach(bt => INST.forEach(i => { lost += bt.n[i.id].filter(Boolean).length; }));
+    return { ...metaOf(m), ts: own, cb: Math.min(m.cb, n - 1), b: Array.from({ length: n }, (_, bi) => {
       const ob = m.b[bi];
       if (!ob) return blankBeat(defD(nt.c));
       const nd = map(ob.d);
@@ -177,4 +183,19 @@ export function changeTs(song, ts) {
   });
   song.ts = ts;
   return { moved, lost };
+}
+
+/**
+ * 마디 하나의 박자만 바꾸기(같은 종류끼리: 4/4 곡의 2/4·3/4 마디 등). 박이 줄면 뒤 박을 지우고, 늘면 빈 박을 붙임.
+ * 반환: 빠진 노트 수 (종류가 다른 박자면 아무것도 안 하고 -1)
+ */
+export function setMeasureTs(song, i, ts) {
+  const m = song.m[i], st = TS[song.ts], nt = TS[ts];
+  if (!m || !nt || nt.c !== st.c) return -1;
+  let lost = 0;
+  m.b.slice(nt.n).forEach(bt => INST.forEach(x => { lost += bt.n[x.id].filter(Boolean).length; }));
+  m.b = Array.from({ length: nt.n }, (_, bi) => m.b[bi] || blankBeat(defD(nt.c)));
+  m.ts = ts === song.ts ? '' : ts;
+  m.cb = Math.min(m.cb, nt.n - 1);
+  return lost;
 }

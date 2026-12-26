@@ -63,7 +63,7 @@ export function initRecorder(h) {
       // 클릭은 조금씩 앞서 예약해서, 녹음을 멈추면 바로 멈추게
       let k = -nb;
       clickTimer = setInterval(() => {
-        while (k < beats.length && t0 + k * sp < ac.currentTime + 0.12) { h.player.click(t0 + k * sp, (k + nb) % nb === 0); k++; }
+        while (k < beats.length && t0 + k * sp < ac.currentTime + 0.12) { h.player.click(t0 + k * sp, k < 0 ? (k + nb) % nb === 0 : beats[k].b === 0); k++; /* 2/4 마디가 섞여도 마디 첫 박에 강세 */ }
         if (k >= beats.length) clearInterval(clickTimer);
       }, 25);
       status(`예비 박 ${nb}번 뒤 ${base + 1}마디부터 ${bars()}마디 녹음`);

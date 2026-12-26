@@ -51,3 +51,17 @@ test('박자 바꾸기 4/4 → 3/4 는 넷째 박 노트를 셈', () => {
 test('BPM은 소수 첫째 자리까지 (탭 싱크용)', () => {
   assert.equal(fix({ ...newSong(), bpm: 121.34 }).bpm, 121.3);
 });
+
+test('마디 하나만 박자 바꾸기: 4/4 곡의 2/4 마디, 다시 4/4로, 종류 다른 박자는 거절', async () => {
+  const { setMeasureTs, tsOf, newSong, fix, changeTs } = await import('../src/data.js');
+  const s = newSong(); s.m[1].b[3].n.sn[0] = 1;
+  assert.equal(setMeasureTs(s, 1, '2/4'), 1); // 4박의 스네어가 빠짐
+  assert.equal(s.m[1].b.length, 2); assert.equal(tsOf(s, s.m[1]), '2/4'); assert.equal(tsOf(s, s.m[0]), '4/4');
+  assert.equal(setMeasureTs(s, 1, '6/8'), -1);
+  const t = fix(JSON.parse(JSON.stringify(s))); // 저장했다 읽어도 그대로
+  assert.equal(t.m[1].ts, '2/4'); assert.equal(t.m[1].b.length, 2); assert.equal(t.m[0].b.length, 4);
+  changeTs(t, '3/4'); assert.equal(t.m[1].ts, '2/4'); assert.equal(t.m[0].b.length, 3); // 곡 박자를 바꿔도 같은 종류면 유지
+  changeTs(t, '2/4'); assert.equal(t.m[1].ts, ''); // 곡 박자와 같아지면 지움
+  changeTs(t, '4/4'); setMeasureTs(t, 2, '3/4'); changeTs(t, '6/8'); assert.equal(t.m[2].ts, ''); assert.equal(t.m[2].b.length, 2); // 종류가 바뀌면 곡 박자로
+  setMeasureTs(t, 0, '12/8'); setMeasureTs(t, 0, '6/8'); assert.equal(t.m[0].ts, '');
+});

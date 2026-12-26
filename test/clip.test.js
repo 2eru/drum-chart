@@ -49,3 +49,13 @@ test('저장된 클립 검증', () => {
   assert.equal(readClip({ ts: '5/4', m: [{}] }), null);
   assert.equal(readClip(null), null);
 });
+
+test('복사·붙여넣기: 2/4 마디는 박자도 같이 따라감', async () => {
+  const { newSong, setMeasureTs } = await import('../src/data.js');
+  const { copyMeasures, pasteOver, pasteInsert, readClip } = await import('../src/clip.js');
+  const s = newSong(); setMeasureTs(s, 1, '2/4');
+  const c = readClip(JSON.parse(JSON.stringify(copyMeasures(s, 1, 1))));
+  assert.equal(c.m[0].ts, '2/4');
+  pasteOver(s, 3, c); assert.equal(s.m[3].ts, '2/4'); assert.equal(s.m[3].b.length, 2);
+  pasteInsert(s, 0, copyMeasures(s, 0, 0)); assert.equal(s.m[1].ts, ''); assert.equal(s.m[1].b.length, 4);
+});

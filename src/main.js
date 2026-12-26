@@ -1,6 +1,6 @@
 // 앱 상태와 화면 연결: 악보·격자·마디 탭·도구·곡 목록·대화상자
 
-import { INST, TS, DIVS, PRE, DYN, NAV, preK, fromPre, blankMeasure, blankBeat, convert, changeTs, fix, newSong, uid } from './data.js';
+import { INST, TS, DIVS, PRE, DYN, NAV, preK, fromPre, blankMeasure, blankBeat, convert, changeTs, setMeasureTs, tsOf, fix, newSong, uid } from './data.js';
 import { labels, parts, partOf } from './notation.js';
 import { score, neededWidth, SVGCSS, noteIcon, tw } from './render.js';
 import { createPlayer } from './audio.js';
@@ -212,6 +212,11 @@ function ui() {
   $('#loop').setAttribute('aria-pressed', !!S.loop);
   $('#met').setAttribute('aria-pressed', !!S.metro);
   $('#rng').value = S.range; $('#ts').value = S.ts;
+  { // 이 마디 박자: 곡과 같은 종류의 박자만 (4/4 곡이면 2/4·3/4·4/4)
+    const fam = Object.keys(TS).filter(k => TS[k].c === TS[S.ts].c), own = S.m[sel] && S.m[sel].ts && fam.includes(S.m[sel].ts) && S.m[sel].ts !== S.ts ? S.m[sel].ts : '';
+    $('#bts').innerHTML = `<option value="">곡 박자 (${S.ts})</option>` + fam.filter(k => k !== S.ts).map(k => `<option>${k}</option>`).join('');
+    $('#bts').value = own;
+  }
   $$('#tools button').forEach(b => b.classList.toggle('on', +b.dataset.t === dyn));
   $$('#orns button').forEach(b => b.classList.toggle('on', +b.dataset.o === orn));
   const m = S.m[sel];
@@ -388,7 +393,7 @@ $('#dup').addEventListener('click', () => {
 function clearRange() {
   const [a, b] = range();
   snap();
-  for (let i = a; i <= b; i++) { S.m[i].b = blankMeasure(S.ts).b; S.m[i].mode = ''; }
+  for (let i = a; i <= b; i++) { S.m[i].b = blankMeasure(tsOf(S, S.m[i])).b; S.m[i].mode = ''; }
   refresh();
 }
 $('#clr').addEventListener('click', clearRange);
@@ -443,7 +448,7 @@ $('#rc').addEventListener('change', e => { snap(); S.m[sel].rc = +e.target.value
 $('#pre').addEventListener('change', e => {
   const P = preK(e.target.value);
   if (!P) return;
-  snap(); S.m[sel] = fromPre(P, S.ts, S.m[sel]); refresh();
+  snap(); S.m[sel] = fromPre(P, tsOf(S, S.m[sel]), S.m[sel]); refresh(); // 2/4 마디면 2박만
   toast(`${sel + 1}마디에 '${P.k}' 패턴을 넣었어요`);
 });
 $('#ts').addEventListener('change', e => {
@@ -452,6 +457,15 @@ $('#ts').addEventListener('change', e => {
   const r = changeTs(S, e.target.value);
   refresh();
   if (r.moved || r.lost) toast(`박자를 바꾸면서 노트 ${r.moved}개가 옮겨지고 ${r.lost}개가 빠졌어요 — 되돌리기 가능`);
+});
+$('#bts').addEventListener('change', e => { // 선택한 마디(범위)만 박자 바꾸기
+  if (player.playing) player.stop();
+  snap();
+  const [a, b] = range(), ts = e.target.value || S.ts;
+  let lost = 0;
+  for (let i = a; i <= b; i++) lost += Math.max(0, setMeasureTs(S, i, ts));
+  refresh();
+  toast(`${a === b ? `${a + 1}마디` : `${a + 1}~${b + 1}마디`}를 ${ts}로${lost ? ` — 넘치는 박의 노트 ${lost}개가 빠졌어요(되돌리기 가능)` : ''}`);
 });
 $('#png').addEventListener('click', () => savePng(S));
 const selPart = i => { const p = parts(S)[i]; if (!p) return; sel = p.start; anc = p.end > p.start ? p.end : null; rmode = false; revealed = -1; refresh(); toast(`'${p.name}' ${p.end - p.start + 1}마디 전체 선택`); };

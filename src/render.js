@@ -1,6 +1,6 @@
 // 악보 그리기: 곡 데이터 → SVG 문자열 (드럼 기보법: 손은 기둥 위, 발은 기둥 아래)
 
-import { INST, TS, NAVT } from './data.js';
+import { INST, TS, NAVT, tsOf } from './data.js';
 import { chunks, noteValue, isTuplet } from './notation.js';
 import { esc } from './dom.js';
 
@@ -166,6 +166,9 @@ export function measureWeight(m, c) {
   return m.b.reduce((a, b) => a + beatWeight(b, c), 0) + extra;
 }
 const mW = measureWeight;
+/** k번째 마디에서 박자가 바뀌는지(앞 마디와 다름) — 바뀌면 마디 앞에 박자표를 그리고 그만큼 넓힘. first: 화면에 처음 그리는 마디면 줄 앞 박자표가 대신함 */
+const tsc = (song, k, first) => !first && k > 0 && tsOf(song, song.m[k]) !== tsOf(song, song.m[k - 1]);
+const TSW = 0.8;
 
 /**
  * 곡 전체를 줄 단위로 배치해 그림.
@@ -185,17 +188,17 @@ export function neededWidth(song, opt = {}) {
     if (opt.ghost) for (let k = opt.ghost[0]; k <= opt.ghost[1]; k++) idx.push(k);
   } else for (let k = 0; k < song.m.length; k++) idx.push(k);
   let best = 0, sum = 0, cnt = 0;
-  idx.forEach(k => {
+  idx.forEach((k, j) => {
     const m = song.m[k];
     if (cnt && (m.br || (mpl && cnt >= mpl))) { best = Math.max(best, sum); sum = 0; cnt = 0; }
-    sum += mW(m, c); cnt++;
+    sum += mW(m, c) + (tsc(song, k, !j) ? TSW : 0); cnt++;
   });
   best = Math.max(best, sum);
   return Math.ceil(58 + 4 + best * MINU);
 }
 
 export function score(song, W, opt = {}) {
-  const n = song.m.length, c = TS[song.ts].c, [tn, td] = song.ts.split('/'), Uw = W < 560 ? 72 : 64, rows = [], T = [];
+  const n = song.m.length, c = TS[song.ts].c, Uw = W < 560 ? 72 : 64, rows = [], T = [];
   const tx = (x, y, t, font, an) => {
     if (opt.exp) { T.push({ x, y, t, font, an }); return ''; }
     return `<text x="${x}" y="${y}" text-anchor="${an || 'start'}" style="font:${font.replace(/"/g, "'")}">${esc(t)}</text>`;
@@ -216,7 +219,7 @@ export function score(song, W, opt = {}) {
     const lead = rows.length ? 30 : 58, av = W - lead - 4, ms = [];
     let sum = 0, tight = false;
     while (i < L.length) {
-      const m = song.m[L[i].mi], w = mW(m, c);
+      const m = song.m[L[i].mi], w = mW(m, c) + (tsc(song, L[i].mi, !i) ? TSW : 0);
       if (ms.length && m.br) break;
       if (ms.length && mpl && ms.length >= mpl) break;
       if (ms.length && (sum + w) * (mpl ? MINU : Uw) > av) { tight = true; break; }
@@ -232,6 +235,7 @@ export function score(song, W, opt = {}) {
     ms.forEach(q => { q.x = x; q.w *= sc; x += q.w; });
     rows.push({ lead, ms, end: x });
   }
+  const FIRST = L.length ? L[0].mi : 0; // 화면에 처음 그리는 마디(줄 앞 박자표가 이 마디 박자를 보여 줌)
   let y0 = 0;
   rows.forEach(r => {
     const ms = r.ms.map(q => song.m[q.mi]);
@@ -246,10 +250,10 @@ export function score(song, W, opt = {}) {
     const top = r.top, st = r.st, rh = r.h, ay = top + 26;
     for (let k = 0; k < 5; k++) fg += `<line x1="4" x2="${r.end}" y1="${st + k * 10}" y2="${st + k * 10}" class="sl"/>`;
     fg += `<rect x="10" y="${st + 10}" width="4" height="20"/><rect x="18" y="${st + 10}" width="4" height="20"/>`;
-    if (!ri) fg += `<text x="42" y="${st + 19}" class="ts">${tn}</text><text x="42" y="${st + 39}" class="ts">${td}</text>`;
+    if (!ri) { const [a, b] = tsOf(song, song.m[L[0].mi]).split('/'); fg += `<text x="42" y="${st + 19}" class="ts">${a}</text><text x="42" y="${st + 39}" class="ts">${b}</text>`; } // 처음 그리는 마디의 박자
     r.ms.forEach(q => {
       const f0 = fg.length;
-      const m = song.m[q.mi], mx = q.x, mw = q.w, L = mx + 9 + (m.rs ? 14 : 0), Rr = mx + mw - 6 - (m.re ? 14 : 0), bwOf = b => (m.mode ? 1 : beatWeight(b, c)), tot = m.b.reduce((a, b) => a + bwOf(b), 0);
+      const chg = tsc(song, q.mi, q.mi === FIRST), m = song.m[q.mi], mx = q.x, mw = q.w, L = mx + 9 + (m.rs ? 14 : 0) + (chg ? 22 : 0), Rr = mx + mw - 6 - (m.re ? 14 : 0), bwOf = b => (m.mode ? 1 : beatWeight(b, c)), tot = m.b.reduce((a, b) => a + bwOf(b), 0);
       let bx = L;
       const beats = m.b.map(b => { const w = (Rr - L) * bwOf(b) / tot, o = { x: bx, w, d: b.d }; bx += w; return o; });
       const g = { top, st, rh, mx, mw, beats, xOf: (b, p) => beats[b].x + (p + 0.5) * beats[b].w / beats[b].d };
@@ -258,6 +262,7 @@ export function score(song, W, opt = {}) {
       if (!opt.exp && !opt.plain && (q.mi === opt.sel || inR)) bg += `<rect x="${mx + 1}" y="${top + 4}" width="${mw - 2}" height="${rh - 8}" rx="8" class="selr"/>`;
       fg += `<text x="${mx + 3 + (m.rs ? 14 : 0)}" y="${st - 6}" class="mn">${q.mi + 1}</text>`;
       if (m.rs) fg += `<rect x="${mx + 1}" y="${st}" width="3.5" height="40"/><line x1="${mx + 7}" x2="${mx + 7}" y1="${st}" y2="${st + 40}" class="bl"/><circle cx="${mx + 12}" cy="${st + 15}" r="2"/><circle cx="${mx + 12}" cy="${st + 25}" r="2"/>`;
+      if (chg) { const [a, b] = tsOf(song, m).split('/'), tx = mx + 19 + (m.rs ? 14 : 0); fg += `<text x="${tx}" y="${st + 19}" class="ts">${a}</text><text x="${tx}" y="${st + 39}" class="ts">${b}</text>`; } // 여기서 박자 바뀜
       const e = mx + mw;
       if (m.re) {
         fg += `<circle cx="${e - 12}" cy="${st + 15}" r="2"/><circle cx="${e - 12}" cy="${st + 25}" r="2"/><line x1="${e - 7}" x2="${e - 7}" y1="${st}" y2="${st + 40}" class="bl"/><rect x="${e - 4}" y="${st}" width="3.5" height="40"/>`;
